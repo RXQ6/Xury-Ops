@@ -1,0 +1,364 @@
+openapi: 3.1.0
+info:
+  title: Commerce web
+  version: 0.2.0
+  description: Frontend Mock contract. Resource payloads and command transitions are documented in docs/frontend/API-CONTRACT.md.
+paths:
+  /api/v1/platform/tenants:
+    get:
+      operationId: listPlatformTenants
+      responses:
+        "200": { description: Authorized platform tenant summaries }
+        "403": { $ref: "#/components/responses/ApiError" }
+  /api/v1/platform/tenants/{tenantId}/members:
+    parameters:
+      - { in: path, name: tenantId, required: true, schema: { type: string } }
+    get:
+      operationId: listEligibleTenantMembers
+      parameters:
+        - { in: query, name: status, schema: { type: string, enum: [active] } }
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: pageSize, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        "200": { description: Paginated active member identities }
+        "403": { $ref: "#/components/responses/ApiError" }
+        "404": { $ref: "#/components/responses/ApiError" }
+  /api/v1/platform/tenants/{tenantId}/shops:
+    parameters:
+      - { in: path, name: tenantId, required: true, schema: { type: string } }
+    get:
+      operationId: listPlatformShops
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: pageSize, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        "200":
+          description: Paginated shop metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, pageSize]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/PlatformShop" } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+        "403": { $ref: "#/components/responses/ApiError" }
+        "404": { $ref: "#/components/responses/ApiError" }
+    post:
+      operationId: createPlatformShop
+      parameters:
+        - { in: header, name: Idempotency-Key, required: true, schema: { type: string, maxLength: 128 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, code, initialAdminUserId]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 50 }
+                code: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]$' }
+                initialAdminUserId: { type: string }
+      responses:
+        "201":
+          description: Created shop, or the original shop when the request is replayed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformShop" }
+        "401": { $ref: "#/components/responses/ApiError" }
+        "403": { $ref: "#/components/responses/ApiError" }
+        "404": { $ref: "#/components/responses/ApiError" }
+        "409": { $ref: "#/components/responses/ApiError" }
+        "422": { $ref: "#/components/responses/ApiError" }
+  /api/v1/auth/session:
+    get:
+      responses:
+        "200": { description: Current demo profile or null }
+  /api/v1/auth/login:
+    post:
+      responses:
+        "200": { description: Active demo profile }
+        "422": { $ref: "#/components/responses/ApiError" }
+  /api/v1/auth/logout:
+    post:
+      responses:
+        "200": { description: Session cleared }
+  /api/v1/shops:
+    get:
+      operationId: listAuthorizedShops
+      responses:
+        "200":
+          description: Authorized shops
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, name]
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+  /api/v1/shops/{shopId}/metrics/sales:
+    get:
+      operationId: getSalesMetrics
+      parameters:
+        - { in: path, name: shopId, required: true, schema: { type: string } }
+        - { in: query, name: window, schema: { type: string, enum: [week, fortnight] } }
+      responses:
+        "200":
+          description: Current and comparison aggregates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SalesOverview"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "503":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/shops/{shopId}/{resource}:
+    parameters:
+      - { in: path, name: shopId, required: true, schema: { type: string } }
+      - { in: path, name: resource, required: true, schema: { type: string } }
+    get:
+      operationId: listBusinessRecords
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: status, schema: { type: string } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: pageSize, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        "200": { description: Filtered items, total, page and pageSize }
+        "403": { $ref: "#/components/responses/ApiError" }
+    post:
+      operationId: createBusinessRecord
+      responses:
+        "201": { description: Created scoped record }
+        "422": { $ref: "#/components/responses/ApiError" }
+  /api/v1/shops/{shopId}/{resource}/{recordId}:
+    parameters:
+      - { in: path, name: shopId, required: true, schema: { type: string } }
+      - { in: path, name: resource, required: true, schema: { type: string } }
+      - { in: path, name: recordId, required: true, schema: { type: string } }
+    get:
+      responses:
+        "200": { description: Scoped business detail }
+        "404": { $ref: "#/components/responses/ApiError" }
+    patch:
+      responses:
+        "200": { description: Updated editable record }
+        "403": { $ref: "#/components/responses/ApiError" }
+  /api/v1/shops/{shopId}/{resource}/{recordId}/actions/{action}:
+    parameters:
+      - { in: path, name: shopId, required: true, schema: { type: string } }
+      - { in: path, name: resource, required: true, schema: { type: string } }
+      - { in: path, name: recordId, required: true, schema: { type: string } }
+      - { in: path, name: action, required: true, schema: { type: string } }
+    post:
+      responses:
+        "200": { description: Operation result or receipt }
+        "409": { $ref: "#/components/responses/ApiError" }
+  /api/v1/agent/sessions:
+    get:
+      parameters:
+        - { in: query, name: shopId, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Recent conversation IDs, titles and update times for this shop }
+    post:
+      responses:
+        "201": { description: Created store-bound session }
+  /api/v1/agent/sessions/{sessionId}/messages:
+    parameters:
+      - { in: path, name: sessionId, required: true, schema: { type: string } }
+    get:
+      parameters:
+        - { in: query, name: shopId, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Persisted conversation exchanges without an associated investigation }
+        "404": { $ref: "#/components/responses/ApiError" }
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shopId, question]
+              properties:
+                shopId: { type: string }
+                question: { type: string, minLength: 1, maxLength: 500 }
+                scenario: { type: string, enum: [profit, inventory, ads, combined] }
+                period: { type: string, enum: [week, fortnight] }
+                target: { type: string }
+      responses:
+        "201": { description: Assistant guidance saved, returns noteId }
+        "202": { description: Investigation started, returns runId }
+        "403": { $ref: "#/components/responses/ApiError" }
+        "404": { $ref: "#/components/responses/ApiError" }
+        "422": { $ref: "#/components/responses/ApiError" }
+  /api/v1/agent/sessions/{sessionId}/runs:
+    parameters:
+      - { in: path, name: sessionId, required: true, schema: { type: string } }
+    post:
+      responses:
+        "202": { description: Accepted with runId }
+        "422": { $ref: "#/components/responses/ApiError" }
+  /api/v1/agent/runs:
+    get:
+      parameters:
+        - { in: query, name: shopId, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Run history for the requested shop }
+  /api/v1/agent/runs/{runId}:
+    parameters:
+      - { in: path, name: runId, required: true, schema: { type: string } }
+    get:
+      responses:
+        "200": { description: Run snapshot and report availability }
+        "404": { $ref: "#/components/responses/ApiError" }
+  /api/v1/agent/runs/{runId}/cancel:
+    parameters:
+      - { in: path, name: runId, required: true, schema: { type: string } }
+    post:
+      responses:
+        "200": { description: Cancelled run snapshot }
+        "409": { $ref: "#/components/responses/ApiError" }
+  /api/v1/agent/runs/{runId}/events:
+    get:
+      operationId: streamRunEvents
+      parameters:
+        - { in: path, name: runId, required: true, schema: { type: string } }
+        - { in: header, name: Last-Event-ID, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: UTF-8 SSE frames. The id field equals seq. Event payloads follow the shared RunEvent discriminated union.
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "404":
+          $ref: "#/components/responses/ApiError"
+  /api/v1/agent/reports/{reportId}:
+    get:
+      operationId: getScopedReport
+      parameters:
+        - { in: path, name: reportId, required: true, schema: { type: string } }
+        - { in: query, name: shopId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Report evidence and contribution breakdown
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [asOf, evidence]
+                properties:
+                  asOf: { type: string, format: date-time }
+                  id: { type: string }
+                  title: { type: string }
+                  headline: { type: string }
+                  summary: { type: string }
+                  generatedAt: { type: string, format: date-time }
+                  recommendation: { type: string }
+                  limits: { type: array, items: { type: string } }
+                  metricVersion: { type: string }
+                  contributionChange: { type: string }
+                  effects:
+                    type: array
+                    items:
+                      type: object
+                      required: [label, amount]
+                      properties:
+                        label: { type: string }
+                        amount: { type: string }
+                  evidence:
+                    type: array
+                    items:
+                      oneOf:
+                        - $ref: "#/components/schemas/SalesMetric"
+                        - type: object
+                          required: [id, title, summary, path]
+                          properties:
+                            id: { type: string }
+                            title: { type: string }
+                            summary: { type: string }
+                            path: { type: string }
+        "404":
+          $ref: "#/components/responses/ApiError"
+components:
+  responses:
+    ApiError:
+      description: Structured request failure
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, message, requestId, retryable]
+            properties:
+              code: { type: string }
+              message: { type: string }
+              requestId: { type: string }
+              retryable: { type: boolean }
+  schemas:
+    PlatformShop:
+      type: object
+      required: [id, tenantId, name, code, status, initialAdminUserId, initialAdminName, timezone, currency, createdAt]
+      properties:
+        id: { type: string }
+        tenantId: { type: string }
+        name: { type: string }
+        code: { type: string }
+        status: { type: string, enum: [active] }
+        initialAdminUserId: { type: string }
+        initialAdminName: { type: string }
+        timezone: { type: string }
+        currency: { type: string }
+        createdAt: { type: string, format: date-time }
+    SalesOverview:
+      type: object
+      required: [asOf, currentLabel, comparisonLabel, metrics, daily]
+      properties:
+        asOf: { type: string, format: date-time }
+        currentLabel: { type: string }
+        comparisonLabel: { type: string }
+        operations:
+          type: object
+          properties:
+            stockRisks: { type: integer, minimum: 0 }
+            pendingOrders: { type: [integer, "null"] }
+            roas: { type: [string, "null"] }
+        daily:
+          type: object
+          required: [current, previous]
+          properties:
+            current:
+              type: array
+              items: { $ref: "#/components/schemas/SalesDay" }
+            previous:
+              type: array
+              items: { $ref: "#/components/schemas/SalesDay" }
+        metrics:
+          type: array
+          items:
+            $ref: "#/components/schemas/SalesMetric"
+    SalesMetric:
+      type: object
+      required: [id, label, unit, current, previous]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        unit: { type: string, enum: [CNY, percent] }
+        current: { type: string }
+        previous: { type: string }
+    SalesDay:
+      type: object
+      required: [date, revenue, profit, gmv, gross]
+      properties:
+        date: { type: string, format: date }
+        revenue: { type: string }
+        profit: { type: string }
+        gmv: { type: string }
+        gross: { type: string }

@@ -12,6 +12,8 @@ test('asks ordinary questions and follows up in the same persisted chat',async({
   await input.fill('最近 7 天利润为什么下降？');
   await input.press('Enter');
   await expect(log.getByRole('link',{name:'查看报告'})).toHaveCount(1);
+  await log.getByText('调查过程', { exact: false }).click();
+  await expect(log.getByText('核对店铺、对象与时间范围')).toBeVisible();
   await expect(log.getByText('经营贡献利润下降 ¥5,000',{exact:true})).toBeVisible();
   await input.fill('那过去两周呢？');
   await input.press('Enter');
@@ -22,6 +24,25 @@ test('asks ordinary questions and follows up in the same persisted chat',async({
   await expect(log.getByText('你好，你能帮我做什么？',{exact:true})).toBeVisible();
   await expect(log.getByRole('link',{name:'查看报告'})).toHaveCount(2);
   await page.screenshot({path:info.outputPath('agent-chat.png'),animations:'disabled'});
+});
+
+test('renames, archives and restores a conversation', async ({ page }) => {
+  await page.goto('/shops/flagship/agent');
+  await page.getByLabel('调查问题').fill('你好');
+  await page.getByRole('button', { name: '发送' }).click();
+  await expect(page.getByRole('heading', { name: '你好', exact: true })).toBeVisible();
+  await page.getByText('•••', { exact:true }).click();
+  await page.getByRole('button', { name: '重命名会话' }).click();
+  await page.getByLabel('会话名称').fill('例会数据核对');
+  await page.getByRole('button', { name: '保存名称' }).click();
+  await expect(page.getByRole('heading', { name: '例会数据核对' })).toBeVisible();
+  await page.getByRole('button', { name: '归档会话' }).click();
+  await expect(page.getByLabel('调查问题')).toBeDisabled();
+  await page.reload();
+  await page.getByText('•••', { exact:true }).click();
+  await expect(page.getByRole('button', { name: '恢复会话' })).toBeVisible();
+  await page.getByRole('button', { name: '恢复会话' }).click();
+  await expect(page.getByLabel('调查问题')).toBeEnabled();
 });
 
 test('opens investigation evidence beside the conversation and returns from a report',async({page},info)=>{
@@ -71,6 +92,9 @@ test('keeps conversation and history usable on narrow screens',async({page},info
   await expect(page.getByText('INV-CF-006',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'移除业务对象'}).click();
   await expect(page.getByText('INV-CF-006',{exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'关联对象'}).click();
+  await page.getByRole('dialog',{name:'关联业务对象'}).getByRole('button',{name:/INV-CF-006/}).click();
+  await expect(page.getByText('INV-CF-006',{exact:true})).toBeVisible();
   const history=page.getByRole('button',{name:'打开会话历史'});
   await history.click();
   await expect(page.getByRole('dialog',{name:'会话历史'})).toBeVisible();
@@ -78,4 +102,22 @@ test('keeps conversation and history usable on narrow screens',async({page},info
   await expect(history).toBeFocused();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.screenshot({path:info.outputPath('workbench-mobile.png'),animations:'disabled'});
+});
+
+test('handles repeated delivery of the same assistant turn without duplicating it', async ({ page }) => {
+  await page.goto('/shops/flagship/agent');
+  await expect(page.getByRole('heading',{name:'经营助手',exact:true})).toBeVisible();
+  const result = await page.evaluate(async () => {
+    const api = '/api/v2/agent/shops/flagship/sessions';
+    const id = crypto.randomUUID();
+    const post = (url:string, body:object) => fetch(url, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const create = await post(api, {clientSessionId:id});
+    const request = {text:'你好',clientTurnId:crypto.randomUUID()};
+    const first = await post(api+'/'+id+'/turns',request);
+    const second = await post(api+'/'+id+'/turns',request);
+    const conflict = await post(api+'/'+id+'/turns',{...request,text:'换一个问题'});
+    const history = await fetch('/api/v1/agent/sessions/'+id+'/messages?shopId=flagship').then(response => response.json());
+    return {statuses:[create.status,first.status,second.status,conflict.status], historyLength:history.length};
+  });
+  expect(result).toEqual({statuses:[201,202,202,409],historyLength:1});
 });

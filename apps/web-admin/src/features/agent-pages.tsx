@@ -4,8 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Reac
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { RunEvent } from '../../../../packages/contracts/events';
 import { getJson, requestJson } from '../api/client';
+import { canRead } from '../api/commerce';
 import { acceptEvent } from '../api/events';
-import { scenarios, type ChatNote, type ChatSessionSummary, type Report, type Run, type Scenario } from '../api/investigations';
+import { agentShopPath, scenarios, type AgentTurn, type ChatNote, type ChatSessionSummary, type Report, type Run, type Scenario } from '../api/investigations';
 import { Button } from '../design/ui/button';
 import { inputClass, PageHeading, PageState, panelClass, Status } from '../design/module-ui';
 import { exportCsv, type Scope } from './business-pages';
@@ -58,6 +59,8 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
   const initialPeriod = search.get('window');
   const [period, setPeriod] = useState(initialPeriod === 'week' || initialPeriod === 'fortnight' ? initialPeriod : '');
   const [question, setQuestion] = useState('');
+  const [titleDraft, setTitleDraft] = useState<string>();
+  const [objectKind, setObjectKind] = useState<'' | 'inventory' | 'ads'>('');
   const [historyOpen, setHistoryOpen] = useState(true);
   const [historyDrawer, setHistoryDrawer] = useState(false);
   const [selection, setSelection] = useState<InspectorSelection>();
@@ -67,16 +70,26 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
   const inspectorTrigger = useRef<HTMLElement>(null);
   const historyTrigger = useRef<HTMLButtonElement>(null);
   const draftSessionId = useRef<string>(null);
+  const draftTurn = useRef<{ fingerprint:string; id:string }>(null);
   const restoredHash = useRef('');
   const wide = useWideWorkbench();
   const client = useQueryClient();
   const navigate = useNavigate();
   const base = root(shopId);
+  const shopApi = agentShopPath(shopId);
   const canSeeAds = ['admin', 'operator', 'ads', 'finance'].includes(profile.role);
+  const mayChooseInventory = canRead(profile.role, 'inventory');
+  const mayChooseAds = canSeeAds && canRead(profile.role, 'ads');
+  const objects = useQuery({
+    queryKey:['agent-objects',shopId,objectKind],
+    enabled:!!objectKind,
+    queryFn:({signal}) => getJson<{items:{id:string;name:string}[]}>(
+      '/api/v1/shops/' + encodeURIComponent(shopId) + '/' + objectKind + '?pageSize=50',signal),
+  });
   const runs = useRuns(shopId);
   const sessions = useQuery({
     queryKey: ['chat-sessions', shopId],
-    queryFn: ({ signal }) => getJson<ChatSessionSummary[]>(api + '/sessions?shopId=' + shopId, signal),
+    queryFn: ({ signal }) => getJson<ChatSessionSummary[]>(shopApi + '/sessions', signal),
   });
   const notes = useQuery({
     queryKey: ['chat-notes', shopId, sessionId], enabled: !!sessionId,
@@ -86,9 +99,9 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
   const active = sessionRuns.find(run => run.status === '运行中');
   const latestRun = sessionRuns.reduce<Run | undefined>((latest, run) => !latest || run.startedAt > latest.startedAt ? run : latest, undefined);
   const selectedRun = selection?.runId ? sessionRuns.find(run => run.id === selection.runId) : latestRun;
-  const activeStream = useStream(active?.id ?? '', shopId, !!active);
+  const activeStream = useStream(active?.id ?? '', shopId, !!active, true);
   const inspectedStream = useStream(selectedRun?.id ?? '', shopId,
-    selection?.view === 'activity' && !!selectedRun && selectedRun.id !== active?.id);
+    selection?.view === 'activity' && !!selectedRun && selectedRun.id !== active?.id, true);
   const inspectorStream = selectedRun?.id === active?.id ? activeStream : inspectedStream;
   const turns = [
     ...sessionRuns.map(run => ({ at: run.startedAt, run, note: null })),
@@ -96,20 +109,33 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
   ].sort((a, b) => a.at.localeCompare(b.at));
   const sessionLoading = !!sessionId && (notes.isPending || runs.isPending);
   const sessionError = sessionId ? notes.error ?? runs.error : null;
+  const currentSession = sessions.data?.find(session => session.id === sessionId);
+  const archived = !!currentSession?.archived;
+  const sessionUpdate = useMutation({
+    mutationFn: (details: { title?:string; archived?:boolean }) => requestJson(shopApi + '/sessions/' + sessionId, {
+      method:'PATCH', body:JSON.stringify(details),
+    }),
+    onSuccess: async () => {
+      await client.invalidateQueries({queryKey:['chat-sessions',shopId]});
+      setTitleDraft(undefined);
+    },
+  });
 
   const send = useMutation({
     mutationFn: async (text: string) => {
-      let id = sessionId ?? draftSessionId.current;
-      if (!id) {
-        const created = await requestJson<{ id: string }>(api + '/sessions', { method: 'POST', body: JSON.stringify({ shopId }) });
-        id = draftSessionId.current = created.id;
+      const id = sessionId ?? (draftSessionId.current ??= crypto.randomUUID());
+      if (!sessionId) {
+        await requestJson(shopApi + '/sessions', { method: 'POST', body: JSON.stringify({clientSessionId:id}) });
       }
-      await requestJson(api + '/sessions/' + id + '/messages', {
-        method: 'POST',
-        body: JSON.stringify({
-          shopId, question: text, scenario: scenario || undefined, period: period || undefined, target,
-          demoFailure: import.meta.env.DEV && search.get('demo') === 'timeout',
-        }),
+      const context: AgentTurn['context'] = {
+        scenario:scenario || undefined, target:target || undefined,
+        period:period === 'week' || period === 'fortnight' ? period : undefined,
+      };
+      const demoFailure = import.meta.env.DEV && search.get('demo') === 'timeout';
+      const fingerprint = JSON.stringify([text,context,demoFailure]);
+      if (draftTurn.current?.fingerprint !== fingerprint) draftTurn.current = {fingerprint,id:crypto.randomUUID()};
+      await requestJson(shopApi + '/sessions/' + id + '/turns', {
+        method:'POST', body:JSON.stringify({clientTurnId:draftTurn.current.id,text,context,demoFailure} satisfies AgentTurn),
       });
       return id;
     },
@@ -147,9 +173,10 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = question.trim() || (scenario ? defaultQuestion[scenario] : '');
-    if (!text || send.isPending || active || sessionLoading || sessionError) return;
+    if (!text || send.isPending || active || archived || sessionLoading || sessionError) return;
     setFollowLatest(true);
     send.mutate(text, { onSuccess: id => {
+      draftTurn.current = null;
       setQuestion('');
       setScenario('');
       setTarget('');
@@ -192,12 +219,12 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
   const inspector = selection && <WorkbenchInspector selection={selection} onChange={setSelection} onClose={closeInspector}
     run={selectedRun} events={inspectorStream.events} connection={inspectorStream.connection}
     shopName={shopName} base={base} currentContext={{ target, period, scenario: scenario ? scenarios[scenario] : '' }} />;
-  const title = sessions.data?.find(session => session.id === sessionId)?.title ?? turns[0]?.note?.question ?? turns[0]?.run?.question;
+  const title = currentSession?.title ?? turns[0]?.note?.question ?? turns[0]?.run?.question;
   const failure = send.error ?? cancel.error ?? retry.error;
   const compose = <form className="agent-composer" onSubmit={submit}>
     <label className="sr-only" htmlFor="agent-question">调查问题</label>
-    <textarea id="agent-question" ref={input} rows={2} maxLength={500} value={question} readOnly={send.isPending}
-      placeholder={sessionId ? '继续向经营助手提问…' : '例如，帮我看看最近 7 天的贡献利润'}
+    <textarea id="agent-question" ref={input} rows={2} maxLength={500} value={question} readOnly={send.isPending} disabled={archived}
+      placeholder={archived ? '恢复会话后可继续提问' : sessionId ? '继续向经营助手提问…' : '例如，帮我看看最近 7 天的贡献利润'}
       onChange={event => setQuestion(event.target.value)} onKeyDown={event => {
         if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
         event.preventDefault();
@@ -205,6 +232,8 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
       }} />
     <div className="agent-composer-controls">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
+        {(mayChooseInventory || mayChooseAds) && <Button type="button" variant="ghost" disabled={archived || send.isPending}
+          className="min-h-8 px-2 text-xs" onClick={() => setObjectKind(mayChooseInventory ? 'inventory' : 'ads')}>关联对象</Button>}
         <label className="agent-chip">
           <CalendarDays size={14} aria-hidden />
           <span className="sr-only">统计区间</span>
@@ -216,9 +245,10 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
         {scenario && <span className="agent-chip">{scenarios[scenario]}<button type="button" disabled={send.isPending} aria-label="移除调查类型" onClick={() => setScenario('')}><X size={13} aria-hidden /></button></span>}
         {target && <span className="agent-chip" title={target}><span className="max-w-28 truncate">{target}</span><button type="button" disabled={send.isPending} aria-label="移除业务对象" onClick={() => setTarget('')}><X size={13} aria-hidden /></button></span>}
       </div>
-      <Button variant="primary" type="submit" disabled={send.isPending || !!active || sessionLoading || !!sessionError || (!question.trim() && !scenario)}>
-        {send.isPending ? '正在发送…' : '发送'}<ArrowUp size={15} aria-hidden />
-      </Button>
+      {active ? <Button onClick={() => cancel.mutate(active.id)} type="button" variant="outline" disabled={cancel.isPending} aria-label="停止当前调查"><Square size={14} aria-hidden /></Button> :
+        <Button variant="primary" type="submit" aria-label={send.isPending ? '正在发送' : '发送'} disabled={send.isPending || archived || sessionLoading || !!sessionError || (!question.trim() && !scenario)}>
+          <ArrowUp size={18} aria-hidden />
+        </Button>}
     </div>
     {failure && <p className="agent-form-error" role="alert">{failure.message}</p>}
   </form>;
@@ -238,9 +268,26 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
           <p className="truncate text-xs text-muted-foreground">{shopName}</p>
         </div>
         <span className="agent-demo">演示</span>
+        {currentSession && <details className="agent-session-menu">
+          <summary aria-label="会话操作">•••</summary>
+          <div>
+            <Button variant="ghost" onClick={() => setTitleDraft(currentSession.title)}>重命名会话</Button>
+            <Button variant="ghost" disabled={sessionUpdate.isPending || !!active} onClick={() => sessionUpdate.mutate({archived:!archived})}>{archived?'恢复会话':'归档会话'}</Button>
+          </div>
+        </details>}
         <Button variant="ghost" className="size-8 min-h-0 shrink-0 p-0" title="查看上下文" aria-label="查看上下文"
           onClick={event => inspect({ view: 'context' }, event.currentTarget)}><PanelRight size={17} aria-hidden /></Button>
       </header>
+      {titleDraft !== undefined && <WorkbenchDialog label="重命名会话" onClose={() => setTitleDraft(undefined)}>
+        <form className="agent-rename" onSubmit={event => { event.preventDefault(); sessionUpdate.mutate({title:titleDraft}); }}>
+          <label htmlFor="agent-title">会话名称</label>
+          <input id="agent-title" className={inputClass} value={titleDraft} onChange={event => setTitleDraft(event.target.value)} maxLength={80} autoFocus />
+          {sessionUpdate.error && <p role="alert">{sessionUpdate.error.message}</p>}
+          <Button type="button" onClick={() => setTitleDraft(undefined)}>取消</Button>
+          <Button type="submit" variant="primary" disabled={!titleDraft.trim() || sessionUpdate.isPending}>保存名称</Button>
+        </form>
+      </WorkbenchDialog>}
+      {titleDraft === undefined && sessionUpdate.error && <p className="agent-form-error" role="alert">{sessionUpdate.error.message}</p>}
       <div className="agent-scroll" ref={log} onScroll={event => {
         const { scrollTop, clientHeight, scrollHeight } = event.currentTarget;
         setFollowLatest(scrollHeight - scrollTop - clientHeight < 72);
@@ -254,7 +301,6 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
             <span className="agent-mark"><ChartNoAxesCombined size={22} aria-hidden /></span>
             <h2>今天想了解店铺的什么？</h2>
             <p>询问利润变化、库存风险或广告表现，查看结论和经营数据。</p>
-            {compose}
             <div className="agent-suggestions">
               {suggestedQuestions.slice(0, canSeeAds ? undefined : 2).map(({ text, label, icon: Icon }) => <button type="button" key={text}
                 disabled={send.isPending} onClick={() => {
@@ -276,11 +322,28 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
             busy={cancel.isPending || retry.isPending || send.isPending || (!!active && active.id !== turn.run.id)} />)}
         </div>
       </div>
-      {!!turns.length && <div className="agent-compose-dock">
+      <div className="agent-compose-dock">
         {!followLatest && <Button className="agent-jump" onClick={() => setFollowLatest(true)}><ArrowDown size={15} aria-hidden />跳到最新</Button>}
         {compose}
-      </div>}
+      </div>
     </section>
+    {objectKind && <WorkbenchDialog label="关联业务对象" onClose={() => setObjectKind('')}>
+      <div className="agent-object-picker">
+        <header className="flex items-center justify-between"><h2>关联业务对象</h2><Button variant="ghost" aria-label="关闭对象选择" onClick={() => setObjectKind('')}><X size={16} aria-hidden /></Button></header>
+        <label>对象类型<select className={inputClass} value={objectKind} onChange={event => setObjectKind(event.target.value === 'ads' ? 'ads' : 'inventory')}>
+          {mayChooseInventory && <option value="inventory">库存</option>}
+          {mayChooseAds && <option value="ads">广告计划</option>}
+        </select></label>
+        {objects.isPending && <p role="status">正在加载业务对象…</p>}
+        {objects.error && <p role="alert">{objects.error.message}</p>}
+        {objects.data && !objects.data.items.length && <p>当前没有可关联的对象。</p>}
+        <ul>{objects.data?.items.map(item => <li key={item.id}><Button variant="ghost" onClick={() => {
+          setTarget(item.id);
+          setScenario(objectKind);
+          setObjectKind('');
+        }}>{item.name} <span className="text-xs text-muted-foreground">{item.id}</span></Button></li>)}</ul>
+      </div>
+    </WorkbenchDialog>}
     {wide ? inspector : inspector && <WorkbenchDialog label="调查详情" onClose={closeInspector}>{inspector}</WorkbenchDialog>}
   </div>;
 }
@@ -305,6 +368,10 @@ function ChatRun({ run, stream, showInspector, cancel, retry, stopping, busy }: 
   stopping: boolean;
   busy: boolean;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const replay = useStream(run.id, run.shopId, expanded && !stream, true);
+  const steps = (stream?.events ?? replay.events).filter(event => event.type === 'plan.updated').at(-1)?.payload.steps;
+  const toolEvents = (stream?.events ?? replay.events).filter(event => event.type === 'tool.started' || event.type === 'tool.completed' || event.type === 'tool.failed');
   const progress = stream?.events.at(-1);
   const streamed = stream?.events.flatMap(event => event.type === 'message.delta' ? [event.payload.text] : []).join('');
   const report = run.report;
@@ -312,6 +379,13 @@ function ChatRun({ run, stream, showInspector, cancel, retry, stopping, busy }: 
     <UserMessage text={run.question} />
     <AssistantMessage>
       <h3 className="agent-answer-topic">{run.title}<span>{periodLabel(run.period)}</span></h3>
+      <details className="agent-inline-activity" onToggle={event => setExpanded(event.currentTarget.open)}>
+        <summary>调查过程 <span>{run.status}</span></summary>
+        {expanded && <div>
+          {steps?.length ? <ol>{steps.map(step => <li key={step.id}>{step.title}</li>)}</ol> : <p role="status">正在读取调查步骤…</p>}
+          {!!toolEvents.length && <ul>{toolEvents.map(event => <li key={event.seq}>{eventText[event.type]} · {event.payload.tool}</li>)}</ul>}
+        </div>}
+      </details>
       {report && <>
         <p className="agent-headline"><span>{report.headline}</span>{report.evidence.map((item, index) => <button key={item.id} type="button"
           aria-label={'查看证据 ' + (index + 1) + '：' + item.title}
@@ -326,13 +400,12 @@ function ChatRun({ run, stream, showInspector, cancel, retry, stopping, busy }: 
         {stream?.connection === '正在重连' && <p role="status" className="agent-source">连接中断，正在重连。后台调查仍可能继续。</p>}
       </>}
       {run.status === '失败' && <p role="alert" className="my-2 text-sm text-negative">{run.error || '调查失败，请重试。'}</p>}
-      {run.status === '已取消' && <p className="agent-source">已取消</p>}
       <div className="agent-answer-actions">
         <Button variant="ghost" className="min-h-8 px-2 text-xs font-medium" onClick={event => showInspector({ view: 'activity', runId: run.id }, event.currentTarget)}>
           <Activity size={14} aria-hidden />查看调查活动
         </Button>
-        {report && <Link className="agent-text-link" to={root(run.shopId) + '/reports/' + report.id} state={{ sessionId: run.sessionId, runId: run.id }}>
-          查看报告<ArrowRight size={14} aria-hidden />
+        {report && <Link className="agent-output-link" aria-label="查看报告" to={root(run.shopId) + '/reports/' + report.id} state={{ sessionId: run.sessionId, runId: run.id }}>
+          <ChartNoAxesCombined size={19} aria-hidden /><span><strong>查看报告</strong><small>{report.title}</small></span><ArrowRight size={15} aria-hidden />
         </Link>}
         {run.status === '运行中' && <Button variant="ghost" className="min-h-8 px-2 text-xs font-medium" disabled={busy} onClick={() => cancel(run.id)}><Square size={13} aria-hidden />{stopping ? '正在停止…' : '取消任务'}</Button>}
         {(run.status === '失败' || run.status === '已取消') && <Button variant="ghost" className="min-h-8 px-2 text-xs font-medium" disabled={busy} onClick={() => retry(run)}>重新调查</Button>}
@@ -371,16 +444,22 @@ export function RunTable({shopId,sessionId,embedded=false,mode='runs'}:{shopId:s
   </>;
 }
 
-function useStream(id:string,shopId:string,active:boolean): { events: RunEvent[]; connection: string } {
+function useStream(id:string,shopId:string,active:boolean,scoped=false): { events: RunEvent[]; connection: string } {
   const [snapshot,setSnapshot]=useState<{id:string;events:RunEvent[];connection:string}>();
   const client=useQueryClient();
   useEffect(()=>{
     if (!active) return;
-    const source=new EventSource(api+'/runs/'+id+'/events');
+    const controller = new AbortController();
+    let source: EventSource | undefined;
     const updateConnection=(connection:string)=>setSnapshot(previous=>({id,events:previous?.id===id?previous.events:[],connection}));
-    source.onopen=()=>updateConnection('已连接');
-    source.onerror=()=>updateConnection(source.readyState===EventSource.CLOSED?'连接已结束':'正在重连');
-    source.onmessage=message=>{
+    const runPath=(scoped?agentShopPath(shopId):api)+'/runs/'+id;
+    function subscribe(after=0) {
+      if (controller.signal.aborted) return;
+      const stream = new EventSource(runPath+'/events'+(after?'?after='+after:''));
+      source = stream;
+      stream.onopen=()=>updateConnection('已连接');
+      stream.onerror=()=>updateConnection(stream.readyState===EventSource.CLOSED?'连接已结束':'正在重连');
+      stream.onmessage=message=>{
       let event:RunEvent;
       try {event=JSON.parse(message.data) as RunEvent;} catch {return;}
       if (!event || event.runId!==id || !Object.hasOwn(eventText,event.type)) return;
@@ -389,12 +468,24 @@ function useStream(id:string,shopId:string,active:boolean): { events: RunEvent[]
         connection:event.type==='run.finished'?'已接收':'已连接',
       }));
       if (event.type==='run.finished') {
-        source.close();
+        stream.close();
         void client.invalidateQueries({queryKey:['runs',shopId]});
+        void client.invalidateQueries({queryKey:['chat-sessions',shopId]});
       }
-    };
-    return ()=>source.close();
-  },[id,shopId,active,client]);
+      };
+    }
+    if (scoped) {
+      void getJson<{run:Run;events:RunEvent[];lastSeq:number}>(runPath,controller.signal).then(data=>{
+        if (controller.signal.aborted) return;
+        setSnapshot({id,events:data.events,connection:data.run.status==='运行中'?'等待连接':'已接收'});
+        if (data.run.status==='运行中') subscribe(data.lastSeq);
+        else void client.invalidateQueries({queryKey:['runs',shopId]});
+      }).catch(()=>{
+        if (!controller.signal.aborted) subscribe();
+      });
+    } else subscribe();
+    return ()=>{controller.abort();source?.close();};
+  },[id,shopId,active,client,scoped]);
   return snapshot?.id===id?snapshot:{events:[],connection:'等待连接'};
 }
 

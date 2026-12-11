@@ -35,7 +35,7 @@
 
 .agent-rail {
   display: flex;
-  width: 208px;
+  width: 232px;
   flex: none;
   flex-direction: column;
   min-height: 0;
@@ -101,7 +101,7 @@
 
 .agent-reading,
 .agent-compose-dock > .agent-composer {
-  width: min(100%, 728px);
+  width: min(100%, 808px);
   margin-inline: auto;
 }
 
@@ -110,7 +110,7 @@
 }
 
 .agent-start {
-  padding: clamp(44px, 11vh, 110px) 0 36px;
+  padding: clamp(40px, 14vh, 145px) 0 36px;
 }
 
 .agent-mark {
@@ -168,9 +168,9 @@
 .agent-composer {
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--card);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 5%);
+  box-shadow: 0 3px 14px rgb(0 0 0 / 7%);
 }
 
 .agent-composer:focus-within { border-color: var(--emphasis); }
@@ -221,11 +221,11 @@
   position: relative;
   flex: none;
   padding: 12px 24px max(16px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--border);
   background: var(--card);
 }
 
-.agent-compose-dock > .agent-composer { max-width: 680px; }
+.agent-compose-dock > .agent-composer { max-width: 760px; }
+.agent-composer-controls > button { width: 36px; padding: 0; border-radius: 50%; }
 .agent-jump { position: absolute; right: 16px; bottom: calc(100% + 8px); }
 
 .agent-turn {
@@ -241,9 +241,9 @@
 .agent-user-message {
   justify-self: end;
   max-width: min(90%, 560px);
-  border-radius: 8px 8px 2px 8px;
+  border-radius: 15px 15px 4px 15px;
   padding: 9px 13px;
-  background: var(--muted);
+  background: var(--accent);
   font-size: 14px;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -338,6 +338,40 @@ button.agent-citation:hover { border-color: var(--emphasis); }
 .agent-skeleton i { width: 55%; height: 10px; border-radius: 4px; background: var(--muted); }
 .agent-skeleton i:last-child { width: 35%; }
 
+.agent-inline-activity { margin: 6px 0 10px; font-size: 13px; }
+.agent-inline-activity summary { cursor: pointer; padding-block: 3px; color: var(--muted-foreground); }
+.agent-inline-activity summary span { margin-left: 7px; }
+.agent-inline-activity > div { padding: 8px 14px; border-left: 2px solid var(--border); color: var(--muted-foreground); }
+.agent-inline-activity ol { list-style: decimal; padding-left: 18px; }
+.agent-inline-activity ul { margin-top: 5px; }
+
+.agent-output-link {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  margin-left: 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-size: 14px;
+}
+.agent-output-link:hover { background: var(--muted); }
+.agent-output-link > svg { color: var(--emphasis); }
+.agent-output-link > svg:last-child { margin-left: auto; }
+.agent-output-link small { display: block; color: var(--muted-foreground); font-size: 12px; }
+
+.agent-session-menu { position: relative; }
+.agent-session-menu summary { cursor: pointer; list-style: none; padding: 5px 8px; border-radius: 6px; }
+.agent-session-menu summary:hover { background: var(--muted); }
+.agent-session-menu > div { position: absolute; top: 100%; right: 0; z-index: 1; display: grid; width: max-content; padding: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.agent-rename { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; padding: 18px; }
+.agent-rename label, .agent-rename input, .agent-rename p { width: 100%; }
+.agent-object-picker { display: grid; gap: 12px; padding: 16px; }
+.agent-object-picker label { display: grid; gap: 5px; font-size: 13px; }
+.agent-object-picker ul { max-height: 38dvh; overflow: auto; }
+.agent-object-picker li button { width: 100%; justify-content: space-between; text-align: left; }
+
 .agent-drawer {
   position: fixed;
   inset: 0 0 0 auto;
@@ -353,6 +387,7 @@ button.agent-citation:hover { border-color: var(--emphasis); }
 }
 
 .agent-drawer:has(.agent-rail) { inset: 0 auto 0 0; width: min(290px, 100%); }
+.agent-drawer:has(.agent-rename, .agent-object-picker) { inset: 0; margin: auto; width: min(400px, calc(100% - 24px)); height: fit-content; max-height: 85dvh; border: 1px solid var(--border); border-radius: 12px; }
 .agent-drawer::backdrop { background: rgb(15 17 28 / 46%); }
 .agent-drawer > :is(.agent-rail, .agent-inspector) { width: 100%; height: 100%; }
 

@@ -121,23 +121,23 @@ function Workspace({ shops, entry, profile, signOut }: { shops: Shop[]; entry: s
   }
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[188px_minmax(0,1fr)]">
+    <div className={'min-h-dvh md:grid '+(isAgentConversation?'md:grid-cols-[56px_minmax(0,1fr)]':'md:grid-cols-[188px_minmax(0,1fr)]')}>
       <aside className="border-b border-border bg-muted md:border-r md:border-b-0">
         <div className="flex items-center justify-between border-b border-border">
-        <Link to={base + '/overview'} className="flex min-h-13 flex-1 items-center gap-2.5 px-4">
+        <Link to={base + '/overview'} aria-label="青禾经营" className={'flex min-h-13 flex-1 items-center gap-2.5 px-4 '+(isAgentConversation?'md:justify-center md:px-2':'')}>
           <svg className="h-7 w-10 shrink-0 text-foreground" viewBox="0 0 40 28" fill="currentColor" aria-hidden="true">
             <path d="M1 4h5.8l16.5 20h-5.8L1 4Zm14.1 4.4L18.9 4h5.8l-6.8 7.8-2.8-3.4ZM8.5 15.8l2.8 3.4L7.2 24H1.4l7.1-8.2Z"/>
             <path d="M23.3 8H28l4.4 8.8-2.5 4.3L23.3 8Zm12.1 0H40l-9 18h-4.6l9-18Z"/>
           </svg>
-          <strong className="text-sm tracking-tight">青禾经营</strong>
+          <strong className={'text-sm tracking-tight '+(isAgentConversation?'md:sr-only':'')}>青禾经营</strong>
         </Link>
           {isAgentConversation && <Button variant="ghost" aria-label="工作区菜单" aria-controls="workspace-navigation" aria-expanded={mobileNavigation}
             className="mr-2 size-9 p-0 md:hidden" onClick={() => setMobileNavigation(open => !open)}><Menu size={19} aria-hidden /></Button>}
         </div>
         <nav id="workspace-navigation" aria-label="工作区导航" className={(isAgentConversation && !mobileNavigation ? 'hidden' : 'flex') + ' flex-wrap gap-x-3 gap-y-1 px-2.5 py-2 md:block'}>
           {groups.map(group=><div className="flex flex-wrap gap-1 md:mb-3 md:block" key={group.label}>
-            <p className="hidden px-2 pt-1 pb-1 text-[11px] font-medium text-muted-foreground md:block">{group.label}</p>
-            {group.links.map(([to,label,Icon,permission])=>(!permission||canRead(profile.role,permission))&&<Link className={navClass(activeSection(to))} aria-current={activeSection(to)?'true':undefined} key={to} to={base+'/'+to} onClick={()=>setMobileNavigation(false)}><Icon size={16} aria-hidden/>{label}</Link>)}
+            <p className={'hidden px-2 pt-1 pb-1 text-[11px] font-medium text-muted-foreground '+(isAgentConversation?'':'md:block')}>{group.label}</p>
+            {group.links.map(([to,label,Icon,permission])=>(!permission||canRead(profile.role,permission))&&<Link className={navClass(activeSection(to))+(isAgentConversation?' md:justify-center md:px-0':'')} title={isAgentConversation?label:undefined} aria-current={activeSection(to)?'true':undefined} key={to} to={base+'/'+to} onClick={()=>setMobileNavigation(false)}><Icon size={16} className="shrink-0" aria-hidden/><span className={isAgentConversation?'md:sr-only':undefined}>{label}</span></Link>)}
           </div>)}
         </nav>
       </aside>

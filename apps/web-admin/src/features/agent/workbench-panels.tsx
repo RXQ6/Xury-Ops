@@ -75,8 +75,10 @@ export function SessionRail({ sessions, loading, error, retry, base, sessionId, 
   const matches = sessions.filter(session => session.title.toLocaleLowerCase().includes(term));
   const today = day.format(new Date());
   const groups = [
-    { title: '今天', sessions: matches.filter(session => day.format(new Date(session.updatedAt)) === today) },
-    { title: '近期', sessions: matches.filter(session => day.format(new Date(session.updatedAt)) !== today) },
+    { title: '运行中', sessions: matches.filter(session => session.running && !session.archived) },
+    { title: '今天', sessions: matches.filter(session => !session.archived && !session.running && day.format(new Date(session.updatedAt)) === today) },
+    { title: '近期', sessions: matches.filter(session => !session.archived && !session.running && day.format(new Date(session.updatedAt)) !== today) },
+    { title: '已归档', sessions: matches.filter(session => session.archived) },
   ];
 
   return <nav className="agent-rail" aria-label="会话历史">

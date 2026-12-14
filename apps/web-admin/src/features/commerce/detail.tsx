@@ -1,6 +1,8 @@
+import { Toast } from '../../design/ui/toast';
+import { Modal } from '../../design/ui/dialog';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {ArrowLeft, ChevronRight} from 'lucide-react';
-import {type ReactNode, useEffect, useRef, useState} from 'react';
+import {type ReactNode, useState} from 'react';
 import {Link, useNavigate, useLocation, useParams} from 'react-router-dom';
 import {getJson, requestJson} from '../../api/client';
 import {canRead, canWrite, inventoryAvailable, money, type BusinessRecord, type Resource, type Session, type Value} from '../../api/commerce';
@@ -49,11 +51,9 @@ function actionsFor(resource:Resource, record:BusinessRecord, profile:Session):A
 }
 
 function ActionDialog({ action,shopId,resource,record,close }: { action:Action;shopId:string;resource:Resource;record:BusinessRecord;close:()=>void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
   const client = useQueryClient();
   const location=useLocation();
-  useEffect(()=>{dialog.current?.showModal();},[]);
   const mutation = useMutation({
     mutationFn:(payload:Record<string,Value>)=>{
       const url=action.proposal?apiPath(shopId,'approvals'):apiPath(shopId,resource)+'/'+record.id+'/actions/'+action.id;
@@ -69,7 +69,7 @@ function ActionDialog({ action,shopId,resource,record,close }: { action:Action;s
     },
   });
   const fields:Field[] = action.proposal ? [{key:'after',label:action.proposal==='restock'?'建议补货件数':'新预算（元）',type:'number'},{key:'description',label:'提案理由',type:'textarea'}] : action.fields ?? [];
-  return <dialog ref={dialog} onCancel={event=>{event.preventDefault();if(!mutation.isPending)close();}} className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-lg border border-border bg-card p-5 text-foreground backdrop:bg-black/45" aria-labelledby="action-title">
+  return <Modal label={action.label} onClose={close} pending={mutation.isPending}>
     <h2 id="action-title" className="text-base font-semibold">{action.label}</h2>
     <p className="mt-1 text-[13px] text-muted-foreground">{record.name} · {record.id} · 模拟操作</p>
     <form className="mt-4 grid gap-3" onSubmit={event=>mutation.mutate(readForm(event))}>
@@ -77,7 +77,7 @@ function ActionDialog({ action,shopId,resource,record,close }: { action:Action;s
       {mutation.isError && <p role="alert" className="text-sm text-negative">{mutation.error.message}</p>}
       <div className="mt-1 flex justify-end gap-2"><Button type="button" onClick={close} disabled={mutation.isPending}>返回</Button><Button type="submit" variant="primary" disabled={mutation.isPending}>{mutation.isPending?'正在提交…':'确认'+action.label}</Button></div>
     </form>
-  </dialog>;
+  </Modal>;
 }
 
 function Links({ children }: {children:ReactNode}) {
@@ -126,7 +126,7 @@ export function BusinessDetail({ resource,shopId,profile }:Props) {
       {config.edit && canWrite(profile.role,resource) && <Button asChild><Link to={itemPath(shopId,resource,record.id)+'/edit'}>编辑</Link></Button>}
       {available.map(item=><Button key={item.id} variant={available.length===1?'primary':'outline'} onClick={()=>setAction(item)}>{item.label}</Button>)}
     </PageHeading>
-    {historyState?.success && <p role="status" className="mb-3 text-sm text-positive">{historyState.success}</p>}
+    {historyState?.success && <Toast message={historyState.success}/>}
     {resource==='approvals' && record.status==='待审批' && record.proposerRole===profile.role && <p className="mb-3 text-sm text-muted-foreground">该提案需由其他有权角色审批。</p>}
     {resource==='orders'&&<OrderTimeline record={record}/>}
     <section className={panelClass+' mb-4'}><h2 className="border-b border-border px-4 py-3 text-sm font-semibold">基本信息</h2><dl className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">

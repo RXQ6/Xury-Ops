@@ -1,3 +1,4 @@
+import { Hint } from '../design/ui/tooltip';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, X } from 'lucide-react';
@@ -17,8 +18,8 @@ export function Notices({shopId}:{shopId:string}) {
   });
   const close=()=>ref.current?.close();
   return <>
-    <Button variant="ghost" className="size-8 p-0" aria-label="查看通知"
-      onClick={()=>{setOpen(true);ref.current?.showModal()}}><Bell size={17}/></Button>
+    <Hint text="查看通知"><Button variant="ghost" className="size-8 p-0" aria-label="查看通知"
+      onClick={()=>{setOpen(true);ref.current?.showModal()}}><Bell size={17}/></Button></Hint>
     <dialog ref={ref} aria-label="通知中心" onClose={()=>setOpen(false)}
       className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-96 max-w-full bg-card text-foreground shadow-xl"
       onClick={e=>{if(e.target===ref.current)close()}}>

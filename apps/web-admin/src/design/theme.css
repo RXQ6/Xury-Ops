@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "./shell.css";
+@import "./tokens.css";
+@import "./controls.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -61,7 +63,7 @@
 }
 
 body { margin: 0; background: var(--background); color: var(--foreground); }
-:focus-visible { outline: 2px solid var(--emphasis); outline-offset: 3px; }
+
 button:not(:disabled), select { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:0.01ms !important;transition-duration: 0.01ms !important; } }
 

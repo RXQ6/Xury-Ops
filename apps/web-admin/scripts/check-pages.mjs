@@ -37,7 +37,14 @@ try {
           }
           await page.reload();
           await ready.waitFor();
-          if (!list) await expect(page.getByLabel('查看日期')).toHaveValue('2026-12-05');
+          if (!list) {
+            await expect(page.getByRole('combobox',{name:'查看日期'})).toHaveAttribute('data-value','2026-12-05');
+            const trigger = page.getByRole('combobox',{name:'当前店铺'});
+            await trigger.click();
+            await expect(page.getByRole('option',{name:'青禾旗舰店'})).toBeVisible();
+            await page.keyboard.press('Escape');
+            await expect(trigger).toBeFocused();
+          }
         }
         await page.close();
         expect(errors).toEqual([]);

@@ -1,12 +1,14 @@
+import { Input } from '../design/ui/input';
+import { ActionMenu } from '../design/ui/dropdown-menu';
+import { Picker, periods } from '../design/ui/select';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
-import {Activity, ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Boxes, CalendarDays, ChartNoAxesCombined, Megaphone, PanelLeft, PanelRight, Square, X} from 'lucide-react';
+import {Archive, ArchiveRestore, Pencil, Activity, ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Boxes, ChartNoAxesCombined, Megaphone, PanelLeft, PanelRight, Square, X} from 'lucide-react';
 import {useLayoutEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
 import {Link, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {getJson, requestJson} from '../api/client';
 import {canRead} from '../api/commerce';
 import {agentShopPath, scenarios, type AgentTurn, type ChatNote, type ChatSessionSummary, type Run, type Scenario} from '../api/investigations';
 import {Button} from '../design/ui/button';
-import {inputClass} from '../design/module-ui';
 import type {Scope} from './commerce/records';
 import {allRecords} from '../api/pages';
 import {PendingLabel, SessionRail, WorkbenchDialog, WorkbenchInspector, periodLabel, useWideWorkbench, type InspectorSelection} from './agent/workbench-panels';
@@ -212,14 +214,8 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {(mayChooseInventory || mayChooseAds) && <Button type="button" variant="ghost" disabled={archived || send.isPending}
           className="min-h-8 px-2 text-xs" onClick={() => setObjectKind(mayChooseInventory ? 'inventory' : 'ads')}>关联对象</Button>}
-        <label className="agent-chip">
-          <CalendarDays size={14} aria-hidden />
-          <span className="sr-only">统计区间</span>
-          <select value={period} onChange={event => setPeriod(event.target.value)} disabled={send.isPending}>
-            <option value="">{sessionId ? '沿用区间' : '时间范围'}</option>
-            <option value="week">最近 7 天</option><option value="fortnight">最近 14 天</option>
-          </select>
-        </label>
+        <Picker label="统计区间" variant="inline" value={period} onChange={setPeriod} disabled={send.isPending}
+          options={[{value:'',label:sessionId?'沿用区间':'时间范围'},...periods]}/>
         {scenario && <span className="agent-chip">{scenarios[scenario]}<button type="button" disabled={send.isPending} aria-label="移除调查类型" onClick={() => setScenario('')}><X size={13} aria-hidden /></button></span>}
         {target && <span className="agent-chip" title={target}><span className="max-w-28 truncate">{target}</span><button type="button" disabled={send.isPending} aria-label="移除业务对象" onClick={() => setTarget('')}><X size={13} aria-hidden /></button></span>}
       </div>
@@ -246,20 +242,18 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
           <p className="truncate text-xs text-muted-foreground">{shopName}</p>
         </div>
         <span className="agent-demo">演示</span>
-        {currentSession && <details className="agent-session-menu">
-          <summary aria-label="会话操作">•••</summary>
-          <div>
-            <Button variant="ghost" onClick={() => setTitleDraft(currentSession.title)}>重命名会话</Button>
-            <Button variant="ghost" disabled={sessionUpdate.isPending || !!active} onClick={() => sessionUpdate.mutate({archived:!archived})}>{archived?'恢复会话':'归档会话'}</Button>
-          </div>
-        </details>}
+        {currentSession && <ActionMenu label="会话操作" items={[
+          {label:'重命名会话', icon:Pencil, run:()=>setTitleDraft(currentSession.title)},
+          {label:archived?'恢复会话':'归档会话', icon:archived?ArchiveRestore:Archive,
+            disabled:sessionUpdate.isPending||!!active,run:()=>sessionUpdate.mutate({archived:!archived})},
+        ]}/>}
         <Button variant="ghost" className="size-8 min-h-0 shrink-0 p-0" title="查看上下文" aria-label="查看上下文"
           onClick={event => inspect({ view: 'context' }, event.currentTarget)}><PanelRight size={17} aria-hidden /></Button>
       </header>
       {titleDraft !== undefined && <WorkbenchDialog label="重命名会话" onClose={() => setTitleDraft(undefined)}>
         <form className="agent-rename" onSubmit={event => { event.preventDefault(); sessionUpdate.mutate({title:titleDraft}); }}>
           <label htmlFor="agent-title">会话名称</label>
-          <input id="agent-title" className={inputClass} value={titleDraft} onChange={event => setTitleDraft(event.target.value)} maxLength={80} autoFocus />
+          <Input id="agent-title" value={titleDraft} onChange={event => setTitleDraft(event.target.value)} maxLength={80} autoFocus />
           {sessionUpdate.error && <p role="alert">{sessionUpdate.error.message}</p>}
           <Button type="button" onClick={() => setTitleDraft(undefined)}>取消</Button>
           <Button type="submit" variant="primary" disabled={!titleDraft.trim() || sessionUpdate.isPending}>保存名称</Button>
@@ -308,10 +302,10 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
     {objectKind && <WorkbenchDialog label="关联业务对象" onClose={() => setObjectKind('')}>
       <div className="agent-object-picker">
         <header className="flex items-center justify-between"><h2>关联业务对象</h2><Button variant="ghost" aria-label="关闭对象选择" onClick={() => setObjectKind('')}><X size={16} aria-hidden /></Button></header>
-        <label>对象类型<select className={inputClass} value={objectKind} onChange={event => setObjectKind(event.target.value === 'ads' ? 'ads' : 'inventory')}>
-          {mayChooseInventory && <option value="inventory">库存</option>}
-          {mayChooseAds && <option value="ads">广告计划</option>}
-        </select></label>
+        <div className="grid gap-1.5 text-sm">对象类型
+          <Picker label="对象类型" value={objectKind} onChange={value=>setObjectKind(value==='ads'?'ads':'inventory')}
+            options={[...(mayChooseInventory?[{value:'inventory',label:'库存'}]:[]),...(mayChooseAds?[{value:'ads',label:'广告计划'}]:[])]}/>
+        </div>
         {objects.isPending && <p role="status">正在加载业务对象…</p>}
         {objects.error && <p role="alert">{objects.error.message}</p>}
         {objects.data && !objects.data.length && <p>当前没有可关联的对象。</p>}

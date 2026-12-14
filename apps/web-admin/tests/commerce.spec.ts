@@ -1,3 +1,4 @@
+import { choose } from './choose';
 import { expect, test } from '@playwright/test';
 
 const shop = '/shops/flagship';
@@ -19,6 +20,7 @@ test('opens every admin module under the real application shell', async ({page},
   for (const [path,title] of listRoutes) {
     await page.goto(shop+'/'+path);
     await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
+    await expect(page.locator('select:visible:not([aria-hidden="true"])')).toHaveCount(0);
     if (['orders','inventory','marketing/ads','agent','approvals','governance/inspections'].includes(path)) {
       await page.screenshot({path:testInfo.outputPath(path.replaceAll('/','-')+'.png'),animations:'disabled'});
     }
@@ -59,13 +61,13 @@ test('creates and filters products, and paginates the catalog',async({page})=>{
   await expect(page.getByText(/第 2 页/)).toBeVisible();
   await page.getByRole('link',{name:'新建商品'}).click();
   await page.getByLabel('商品名称').fill('季节限定咖啡');
-  await page.getByLabel('分类').selectOption('coffee');
+  await choose(page,'分类','coffee');
   await page.getByLabel('参考售价').fill('98');
-  await page.getByLabel('商品状态').selectOption('在售');
+  await choose(page,'商品状态','在售');
   await page.getByRole('button',{name:'保存'}).click();
   await expect(page.getByRole('heading',{name:'季节限定咖啡'})).toBeVisible();
   await page.getByRole('link',{name:'返回列表'}).click();
-  await page.getByRole('textbox',{name:'搜索商品管理'}).fill('季节限定');
+  await page.getByRole('searchbox',{name:'搜索商品管理'}).fill('季节限定');
   await page.getByRole('button',{name:'查询',exact:true}).click();
   await expect(page.getByText(/共 1 条/)).toBeVisible();
 });
@@ -111,7 +113,7 @@ test('investigates inventory, restores after reload and links evidence',async({p
 
 test('inventory-role session cannot open an order or a different shop',async({page})=>{
   await page.goto('/login');
-  await page.getByLabel('演示角色').selectOption('inventory');
+  await choose(page,'演示角色','inventory');
   const login = page.waitForResponse(response=>response.url().endsWith('/api/v1/auth/login')&&response.request().method()==='POST');
   await page.getByRole('button',{name:'进入演示工作区'}).click();
   expect((await (await login).json()).role).toBe('inventory');
@@ -125,8 +127,8 @@ test('inventory-role session cannot open an order or a different shop',async({pa
 
 test('creates an order, confirms payment and fulfillment, then receives a partial return',async({page})=>{
   await page.goto(shop+'/orders/new');
-  await page.getByLabel('商品 SKU').selectOption('CF-006');
-  await page.getByLabel('客户').selectOption('C-301');
+  await choose(page,'商品 SKU','CF-006');
+  await choose(page,'客户','C-301');
   await page.getByLabel('购买数量').fill('2');
   await page.getByRole('button',{name:'保存'}).click();
   for (const [action,status] of [['模拟确认支付','已支付'],['确认履约','已履约']]) {
@@ -139,10 +141,10 @@ test('creates an order, confirms payment and fulfillment, then receives a partia
   await page.getByLabel('退款原因').fill('部分退货');
   await page.getByRole('button',{name:'确认发起退款'}).click();
   await expect(page).toHaveURL(/\/refunds\/RF-[A-Z0-9]+$/);
-  await expect(page.getByText('待验收',{exact:true})).toBeVisible();
+  await expect(page.getByRole('definition').getByText('待验收',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'验收并入库',exact:true}).click();
   await page.getByRole('button',{name:'确认验收并入库'}).click();
-  await expect(page.getByText('已验收',{exact:true})).toBeVisible();
+  await expect(page.getByRole('definition').getByText('已验收',{exact:true})).toBeVisible();
 });
 
 test('imports stock, creates an inspection notice and saves its read state',async({page})=>{
@@ -165,7 +167,7 @@ test('imports stock, creates an inspection notice and saves its read state',asyn
 
 test('applies a budget proposal only after approval and execution',async({page})=>{
   await page.goto('/login');
-  await page.getByLabel('演示角色').selectOption('ads');
+  await choose(page,'演示角色','ads');
   await page.getByRole('button',{name:'进入演示工作区'}).click();
   await expect(page).toHaveURL(/\/shops$/);
   await page.goto(shop+'/marketing/ads/AD-01');
@@ -177,7 +179,7 @@ test('applies a budget proposal only after approval and execution',async({page})
   await expect(page.getByRole('button',{name:'批准提案',exact:true})).toHaveCount(0);
   const proposal=page.url();
   await page.goto('/login');
-  await page.getByLabel('演示角色').selectOption('admin');
+  await choose(page,'演示角色','admin');
   await page.getByRole('button',{name:'进入演示工作区'}).click();
   await expect(page).toHaveURL(/\/shops$/);
   await page.goto(proposal);

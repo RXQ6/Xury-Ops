@@ -66,3 +66,32 @@
 - 如何防止总计只算了前 100 条？按页拉取，核对页码、总数、重复 ID 与空页。中途失败显示错误。数据规模增大后还需服务端聚合与一致性快照。
 - 为什么权限过滤不能代替鉴权？隐藏入口只影响交互，服务端仍须逐请求校验角色、店铺和对象归属。目前只验证了模拟路径。
 - 为什么分包不能直接推导提速倍数？还要看请求数量、压缩、缓存命中、解析和绘制。当前证据仅支持构建体积及操作路径结论。
+
+## 2026-12-14 · WEB-03 控件验收
+
+[规格](../specs/WEB-03.md) · [设计与交互](DESIGN-SYSTEM.md) · [专项用例](../../apps/web-admin/tests/controls.spec.ts)
+
+| 入口 | 浅色桌面 | 深色窄屏 |
+|---|---|---|
+| 旗舰店顶部切换 | [店铺菜单](screenshots/picker-store.png) | [390px](screenshots/picker-store-dark.png) |
+| 登录页角色选择 | [演示角色](screenshots/picker-role.png) | [390px](screenshots/picker-role-dark.png) |
+| 成员页状态筛选 | [全部状态](screenshots/picker-status.png) | [390px](screenshots/picker-status-dark.png) |
+
+其他场景包括[关联商品检索](screenshots/lookup.png)和[促销日期选择](screenshots/calendar.png)。截图来自本地 Chromium 与 MSW。
+
+### 验收证据
+
+- 旧版未通过三处展开菜单与状态提交共 4 项测试。日期与半选两项新增测试也在对应实现前失败。调整后 TypeScript 未使用变量检查、6 项单测、44 项 Chromium 测试全部通过。运行命令为 npm run test:e2e -- --workers=3 --output=test-results/web03-final。
+- 29 个管理页面检查标题及可见原生选择器。专项覆盖 390px 深色、焦点恢复、点击外部、屏幕底部滚动、必填未选、无匹配、搜索选择、半选、日历和原生对话框内的嵌套菜单。未在 Safari、Firefox 或移动真机验收。
+- 子路径生产构建与 node scripts/check-pages.mjs 通过。预览验证商品列表返回、概览刷新、店铺选项与 Esc 还焦。本地契约校验沿用 96 个操作、21 类资源、10 类事件和 36 份样例与响应。
+- WEB-02 至 WEB-03 的 JS 入口原始大小从 373996 增至 475298 字节，gzip 从 120235 增至 155374 字节。商品第 2 页与概览首次请求的 assets 脚本原始总量分别为 825255 和 1323318 字节。该批次增加组件依赖，未对线上响应时间作结论。
+
+### 改动位置
+
+前端路径相对 apps/web-admin。新增或更新 package.json、package-lock.json、src/design 下的 tokens.css、controls.css、theme.css、shell.css、module-ui.tsx 和 ui 目录。接入位置包括 src/app 的 app、workspace、notices，src/features 的 overview、analytics、platform-shops、commerce 下的 form、detail、list、product-preview，以及 agent-pages、agent/reports、agent/workbench.css。同步维护 tests/choose.ts、controls、agent-chat、commerce、foundation、shop-creation、workspace 测试及 scripts/check-pages.mjs。文档更新涉及两份 README、WEB-03、设计系统、交付记录、进度与浏览器截图。
+
+### 技术复盘与面试
+
+- 为什么不能只换选择框颜色？原生菜单显示受操作系统和浏览器控制。现在触发器、选项和焦点由可组合组件管理，导航和提交行为分开测试。
+- 为什么交互测试先取得触发器位置？打开模态选择器后，辅助技术只应遍历菜单区域。展开前记录位置，关闭后再验证还焦，可避免错误定位。
+- 业务值和文案如何分离？下拉组件内部给选项加标记，允许把空字符串作为清空筛选的业务值。提交时使用原始 ID。状态文案同时出现在选项和详情中时，测试限定详情字段，防止误读。

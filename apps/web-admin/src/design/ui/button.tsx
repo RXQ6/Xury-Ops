@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '../utils';
 
 const button = cva(
-  'inline-flex min-h-8 items-center justify-center gap-2 rounded-md px-3 text-[13px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50',
+  'ui-button inline-flex min-h-[34px] items-center justify-center gap-2 rounded-md px-3 text-[13px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
@@ -19,5 +19,5 @@ const button = cva(
 
 export function Button({ asChild, className, variant, ...props }: ComponentProps<'button'> & VariantProps<typeof button> & { asChild?: boolean }) {
   const Component = asChild ? Slot : 'button';
-  return <Component className={cn(button({ variant }), className)} {...props} />;
+  return <Component data-kind={variant??'outline'} className={cn(button({ variant }), className)} {...props} />;
 }

@@ -1,20 +1,21 @@
+import { choose } from './choose';
 import { expect, test } from '@playwright/test';
 
 test('platform opens a shop and only its initial administrator can enter',async({page})=>{
   await page.goto('/login');
-  await page.getByLabel('演示角色').selectOption('platform');
+  await choose(page,'演示角色','platform');
   await page.getByRole('button',{name:'进入演示工作区'}).click();
   await page.getByRole('link',{name:'平台店铺管理'}).click();
   await page.getByRole('link',{name:'新增店铺'}).click();
-  await page.getByLabel('所属租户').selectOption('qinghe');
+  await choose(page,'所属租户','qinghe');
   await page.getByLabel('店铺名称').fill('青禾新店');
   await page.getByLabel('店铺编码').fill('new-shop');
-  await page.getByLabel('首任店铺管理员').selectOption('inventory');
-  await page.getByLabel('所属租户').selectOption('studio');
+  await choose(page,'首任店铺管理员','inventory');
+  await choose(page,'所属租户','studio');
   await expect(page.getByLabel('店铺名称')).toHaveValue('青禾新店');
-  await expect(page.getByLabel('首任店铺管理员')).toHaveValue('');
-  await page.getByLabel('所属租户').selectOption('qinghe');
-  await page.getByLabel('首任店铺管理员').selectOption('inventory');
+  await expect(page.getByRole('combobox',{name:'首任店铺管理员',exact:true})).toHaveAttribute('data-value','');
+  await choose(page,'所属租户','qinghe');
+  await choose(page,'首任店铺管理员','inventory');
   await page.getByRole('button',{name:'创建店铺'}).click();
   await expect(page.getByRole('row',{name:/青禾新店.*new-shop/})).toBeVisible();
   await page.reload();
@@ -22,7 +23,7 @@ test('platform opens a shop and only its initial administrator can enter',async(
   await page.goto('/shops');
   await expect(page.getByRole('link',{name:'青禾新店'})).toHaveCount(0);
   await page.goto('/login');
-  await page.getByLabel('演示角色').selectOption('inventory');
+  await choose(page,'演示角色','inventory');
   await page.getByRole('button',{name:'进入演示工作区'}).click();
   await page.getByRole('link',{name:'青禾新店'}).click();
   await expect(page.getByText('该店铺在所选区间没有经营数据。')).toBeVisible();
@@ -37,7 +38,7 @@ test('platform opens a shop and only its initial administrator can enter',async(
 
 test('rejects duplicate codes, foreign members and reused operation keys',async({page})=>{
   await page.goto('/login');
-  await page.getByLabel('演示角色').selectOption('platform');
+  await choose(page,'演示角色','platform');
   await page.getByRole('button',{name:'进入演示工作区'}).click();
   await expect(page).toHaveURL(/\/shops$/);
   const result=await page.evaluate(async()=>{
@@ -65,14 +66,14 @@ test('validates duplicate code and restores field focus in the dark mobile form'
   await page.setViewportSize({width:390,height:844});
   await page.emulateMedia({colorScheme:'dark'});
   await page.goto('/login');
-  await page.getByLabel('演示角色').selectOption('platform');
+  await choose(page,'演示角色','platform');
   await page.getByRole('button',{name:'进入演示工作区'}).click();
   await expect(page).toHaveURL(/\/shops$/);
   await page.goto('/platform/shops/new?tenantId=qinghe');
   await expect(page.locator('html')).toHaveClass('dark');
   await page.getByLabel('店铺名称').fill('测试重复店铺');
   await page.getByLabel('店铺编码').fill('FLAGSHIP');
-  await page.getByLabel('首任店铺管理员').selectOption('admin');
+  await choose(page,'首任店铺管理员','admin');
   await page.getByRole('button',{name:'创建店铺'}).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('alert')).toHaveText('该租户已存在此店铺编码。');

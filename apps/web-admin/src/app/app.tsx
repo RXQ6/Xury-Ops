@@ -1,3 +1,4 @@
+import { Picker } from '../design/ui/select';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
@@ -6,7 +7,7 @@ import { getJson, requestJson, type Shop } from '../api/client';
 import { roleNames, type Session } from '../api/commerce';
 import { Brand } from '../design/brand';
 import { Button } from '../design/ui/button';
-import { inputClass, PageHeading, PageState, panelClass } from '../design/module-ui';
+import { PageHeading, PageState, panelClass } from '../design/module-ui';
 import { Missing } from './missing';
 import { Workspace } from './workspace';
 
@@ -57,7 +58,11 @@ function Login() {
   return <main className="mx-auto max-w-md px-4 py-14">
     <Brand/><div className="h-8"/><PageHeading title="选择演示身份" description="使用演示身份体验对应岗位的菜单与操作权限。"/>
     <form className={panelClass+' grid gap-4 p-5'} onSubmit={event=>{event.preventDefault();mutation.mutate();}}>
-      <label className="grid gap-2 text-sm">演示角色<select className={inputClass} value={role} onChange={event=>setRole(event.target.value as Session['role'])}>{Object.entries(roleNames).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+      <div className="grid gap-2 text-sm"><span>演示角色</span>
+        <Picker label="演示角色" variant="role" value={role} disabled={mutation.isPending}
+          onChange={next=>setRole(next as Session['role'])}
+          options={Object.entries(roleNames).map(([value,label])=>({value,label}))}/>
+      </div>
       {mutation.isError&&<p role="alert" className="text-negative text-sm">{mutation.error.message}</p>}
       <Button type="submit" variant="primary" disabled={mutation.isPending}>进入演示工作区</Button>
     </form>

@@ -10,7 +10,7 @@
   display:flex; flex-direction:column; background:var(--rail);
   border-right:1px solid var(--border);
 }
-.brand,.brand-link,.rail-group a,.identity,.workspace-top,.store-switch,.quick-trigger,.module-tabs {display:flex;align-items:center}
+.brand,.brand-link,.rail-group a,.identity,.workspace-top,.quick-trigger,.module-tabs {display:flex;align-items:center}
 .brand {gap:10px;font-size:19px;letter-spacing:-.055em}
 .brand strong {font-weight:680}
 .brand-link {padding-inline:21px;min-height:62px}
@@ -35,13 +35,7 @@
   border-bottom:1px solid var(--border);
 }
 .workspace-top button,.workspace-top a {color:var(--muted-foreground)}
-.store-switch {position:relative;gap:7px;min-width:0}
-.store-switch select {
-  appearance:none;background:transparent;font-weight:600;
-  max-width:min(210px,32vw);padding:6px 18px 6px 0;text-overflow:ellipsis;
-}
-.store-switch option {background:var(--card)}
-.store-switch svg:last-child {position:absolute;right:0;pointer-events:none}
+
 .quick-trigger {gap:8px;height:31px;width:205px;padding:0 7px 0 10px;border:1px solid var(--border);border-radius:7px;background:var(--background);font-size:12px}
 .quick-trigger kbd {margin-left:auto;font:inherit;font-size:11px}
 .quick-trigger:hover {border-color:var(--muted-foreground)}
@@ -71,5 +65,5 @@
   .page-content {padding:16px 12px 30px}
   .module-tabs {gap:16px}
   .workspace-top {gap:1px}
-  .store-switch {gap:4px}
+
 }

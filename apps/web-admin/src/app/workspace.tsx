@@ -1,5 +1,7 @@
+import { Hint } from '../design/ui/tooltip';
+import { Picker } from '../design/ui/select';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, Menu, Moon, PanelLeft, Store, Sun } from 'lucide-react';
+import { ChevronDown, Menu, Moon, PanelLeft, Sun } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getJson, type Shop } from '../api/client';
@@ -98,18 +100,15 @@ export function Workspace({ shops, entry, profile, signOut }: { shops: Shop[]; e
               localStorage.setItem('xury-rail',collapsed?'full':'compact');
               setCollapsed(!collapsed);
             }}><PanelLeft size={17}/></Button>}
-          <label className="store-switch"><Store size={16}/><span className="sr-only">当前店铺</span>
-            <select value={shop.id} onChange={e=>navigate('/shops/'+e.target.value+'/overview')}>
-              {shops.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
-            </select><ChevronDown size={13}/>
-          </label>
+          <Picker label="当前店铺" variant="store" value={shop.id} onChange={next=>navigate('/shops/'+next+'/overview')}
+            options={shops.map(item=>({value:item.id,label:item.name}))}/>
           <span className="hidden truncate text-muted-foreground lg:inline"> /　{pageLabel}</span>
           <div className="flex-1"/>
           <QuickSearch key={shop.id+profile.role} base={base} pages={pages}/>
           <Notices key={shop.id} shopId={shop.id}/>
-          <Button variant="ghost" aria-label={dark?'切换到浅色主题':'切换到深色主题'} onClick={toggleTheme} className="size-8 p-0">
+          <Hint text={dark?'切换到浅色主题':'切换到深色主题'}><Button variant="ghost" aria-label={dark?'切换到浅色主题':'切换到深色主题'} onClick={toggleTheme} className="size-8 p-0">
             {dark?<Sun size={17}/>:<Moon size={17}/>}
-          </Button>
+          </Button></Hint>
         </header>
         <main className={isAgentConversation?'min-w-0':'page-content'}>
           {!!switchTabs.length&&<nav aria-label="模块视图" className="module-tabs">{switchTabs.map(([to,label])=>

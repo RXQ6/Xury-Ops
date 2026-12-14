@@ -2,7 +2,6 @@ import { CircleAlert, Inbox, LoaderCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from './ui/button';
 
-export const inputClass = 'min-h-8 min-w-0 rounded-md border border-border bg-card px-2.5 py-1.5 text-[13px] text-foreground';
 export const panelClass = 'min-w-0 rounded-xl border border-border bg-card shadow-[0_1px_2px_#11182705]';
 
 export function PageHeading({ title, description, children }: { title:string; description?:string; children?:ReactNode }) {

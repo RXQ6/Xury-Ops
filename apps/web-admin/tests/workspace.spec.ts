@@ -1,10 +1,11 @@
+import { choose } from './choose';
 import { expect, test, type Page } from '@playwright/test';
 
 class Workspace {
   constructor(private page: Page) {}
   async open(path='overview') {
     await this.page.goto('/shops/flagship/' + path);
-    await expect(this.page.getByLabel('当前店铺')).toHaveValue('flagship');
+    await expect(this.page.getByRole('combobox',{name:'当前店铺',exact:true})).toHaveAttribute('data-value','flagship');
   }
   async search(text: string) {
     await this.page.keyboard.press('Control+k');
@@ -16,21 +17,21 @@ class Workspace {
 
 test('restores the daily drilldown from the URL', async ({page}) => {
   await new Workspace(page).open();
-  await page.getByLabel('统计区间').selectOption('fortnight');
+  await choose(page,'统计区间','fortnight');
   await page.getByRole('button',{name:/净销售收入/}).click();
-  await page.getByLabel('查看日期').selectOption('2026-11-23');
+  await choose(page,'查看日期','2026-11-23');
   await page.reload();
-  await expect(page.getByLabel('查看日期')).toHaveValue('2026-11-23');
+  await expect(page.getByRole('combobox',{name:'查看日期',exact:true})).toHaveAttribute('data-value','2026-11-23');
   await expect(page.getByRole('figure')).toHaveAccessibleName('净销售收入两期对比');
-  await page.getByLabel('统计区间').selectOption('week');
-  await expect(page.getByLabel('查看日期')).toHaveValue('');
+  await choose(page,'统计区间','week');
+  await expect(page.getByRole('combobox',{name:'查看日期',exact:true})).toHaveAttribute('data-value','');
   await expect(page).not.toHaveURL(/day=/);
 });
 
 test('keyboard search follows role and restores focus', async ({page}) => {
   const workspace = new Workspace(page);
   await page.goto('/login');
-  await page.getByLabel('演示角色').selectOption('inventory');
+  await choose(page,'演示角色','inventory');
   await page.getByRole('button',{name:'进入演示工作区'}).click();
   await page.getByRole('link',{name:'青禾旗舰店'}).click();
   const search = page.getByRole('button',{name:'搜索页面'});
@@ -82,9 +83,9 @@ test('sales and profit analyses explain their own period totals',async({page})=>
 test('ad analysis carries the time range and distinguishes missing days',async({page})=>{
   await page.goto('/shops/flagship/overview?window=fortnight');
   await page.getByRole('link',{name:/本期广告 ROAS/}).click();
-  await expect(page.getByLabel('广告统计区间')).toHaveValue('fortnight',{timeout:4000});
+  await expect(page.getByRole('combobox',{name:'广告统计区间',exact:true})).toHaveAttribute('data-value','fortnight',{timeout:4000});
   await expect(page.getByText(/有记录 5 \/ 14 天/)).toBeVisible();
-  await page.getByLabel('广告统计区间').selectOption('week');
+  await choose(page,'广告统计区间','week');
   await expect(page.getByText(/有记录 5 \/ 7 天/)).toBeVisible();
   await expect(page.getByText(/ROAS 2.50/)).toBeVisible();
 });

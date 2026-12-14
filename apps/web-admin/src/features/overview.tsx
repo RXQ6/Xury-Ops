@@ -1,5 +1,6 @@
+import { Picker, periods, choices } from '../design/ui/select';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, TableProperties } from 'lucide-react';
+import { TableProperties } from 'lucide-react';
 import { lazy, Suspense, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getJson, type SalesOverview, type Shop } from '../api/client';
@@ -52,14 +53,12 @@ export function Overview({ shop, dark, mode = 'overview' }: { shop: Shop; dark: 
         {overview&&<p>数据截至 {new Date(overview.asOf).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'short'})}　·　{shop.currency??'CNY'}</p>}
       </div>
       <div className="period">
-        <label><CalendarDays size={15}/><span className="sr-only">统计区间</span>
-          <select value={range} onChange={event=>{
-            const next=new URLSearchParams(params);
-            next.set('window',event.target.value);
-            if(event.target.value==='week'&&!overview?.daily.current.slice(-7).some(day=>day.date===selectedDay))next.delete('day');
-            setParams(next);
-          }}><option value="week">最近 7 天</option><option value="fortnight">最近 14 天</option></select>
-        </label>
+        <Picker variant="period" label="统计区间" value={range} options={periods} onChange={value=>{
+          const next=new URLSearchParams(params);
+          next.set('window',value);
+          if(value==='week'&&!overview?.daily.current.slice(-7).some(day=>day.date===selectedDay))next.delete('day');
+          setParams(next);
+        }}/>
         {overview&&<span>对比 {overview.comparisonLabel}</span>}
       </div>
     </header>
@@ -93,9 +92,8 @@ export function Overview({ shop, dark, mode = 'overview' }: { shop: Shop; dark: 
             <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <h2 id="daily" className="flex items-center gap-2 text-sm font-semibold"><TableProperties size={15} className="text-muted-foreground" aria-hidden />逐日明细</h2>
               <div className="flex items-center gap-2 text-xs"><label htmlFor="selected-date" className="text-muted-foreground">查看日期</label>
-                <select id="selected-date" className="rounded-md border border-border bg-card px-2 py-1.5" value={visibleDay} onChange={event => selectDay(event.target.value)}>
-                  <option value="">全部日期</option>{overview.daily.current.map(day => <option key={day.date}>{day.date}</option>)}
-                </select></div>
+                <Picker id="selected-date" label="查看日期" variant="compact" value={visibleDay} onChange={selectDay}
+                  options={[{value:'',label:'全部日期'},...choices(overview.daily.current.map(day=>day.date))]}/></div>
             </header>
             <div className="overflow-x-auto">
               <table className="w-full whitespace-nowrap text-left text-[13px] tabular-nums">

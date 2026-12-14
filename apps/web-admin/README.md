@@ -42,7 +42,7 @@ npm run dev
 ## 技术栈与代码入口
 
 - **应用与导航**使用 React、TypeScript、Vite 和 React Router。应用外壳位于 [src/app](src/app)，业务页面位于 [src/features](src/features)。
-- **界面与数据**使用 Tailwind CSS、自建 shadcn/ui 风格组件、Lucide 和 ECharts。主题及组件位于 [src/design](src/design)，服务状态由 TanStack Query 管理。
+- **界面与数据**使用 Tailwind CSS、Radix 交互原语、自建 shadcn/ui 风格组件、Lucide 和 ECharts。主题及组件位于 [src/design](src/design)，服务状态由 TanStack Query 管理。
 - **演示接口**由 [src/mocks](src/mocks) 提供。共享 [OpenAPI](../../packages/contracts/openapi.yaml) 和 [SSE 事件类型](../../packages/contracts/events.ts) 用于后续联调。
 - **设计与联调资料**见 [经营助手工作台](../../docs/frontend/AGENT-WORKBENCH.md)、[前端接口契约](../../docs/frontend/API-CONTRACT.md) 和 [新增店铺方案](../../docs/frontend/SHOP-CREATION.md)。
 
@@ -59,7 +59,7 @@ npm run test:e2e
 
 `build` 执行 TypeScript 检查和生产构建，输出到 `dist/`。Vitest 执行单元测试。Playwright 自动启动 Vite，默认使用 4193 端口，测试截图和失败记录位于 `test-results/`。端口冲突时可以通过环境变量 `COMMERCE_PLAYWRIGHT_PORT` 指定其他端口。
 
-2026-12-14 本地验收通过生产构建、6 项 Vitest 单元测试和 34 项 Playwright 浏览器测试。子路径构建完成后，可执行 `node scripts/check-pages.mjs` 验证静态路由。
+2026-12-14 本地验收通过生产构建、6 项 Vitest 单元测试和 44 项 Playwright 浏览器测试。子路径构建完成后，可执行 `node scripts/check-pages.mjs` 验证静态路由。
 
 ## 演示数据与当前边界
 

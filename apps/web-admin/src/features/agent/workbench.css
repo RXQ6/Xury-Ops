@@ -73,7 +73,8 @@
 }
 
 .agent-search:focus-within {
-  border-color: var(--emphasis);
+  border-color: var(--focus-line);
+  box-shadow: 0 0 0 3px var(--ring);
 }
 
 .agent-session-link {
@@ -173,7 +174,7 @@
   box-shadow: 0 4px 24px rgb(0 0 0 / 5%);
 }
 
-.agent-composer:focus-within { border-color: var(--emphasis); }
+.agent-composer:has(textarea:focus) { border-color: var(--focus-line); box-shadow: 0 0 0 3px var(--ring), var(--lift); }
 
 .agent-composer textarea {
   display: block;
@@ -213,7 +214,6 @@
   font-size: 12px;
 }
 
-.agent-chip select { border-radius: 3px; background: var(--card); }
 .agent-chip button { display: grid; min-width: 18px; min-height: 20px; place-items: center; border-radius: 4px; }
 .agent-chip button:hover { background: var(--accent); color: var(--emphasis); }
 .agent-form-error { border-top: 1px solid var(--border); padding: 8px 12px; color: var(--negative); font-size: 13px; }
@@ -362,14 +362,9 @@ button.agent-citation:hover { border-color: var(--emphasis); }
 .agent-output-link > svg:last-child { margin-left: auto; }
 .agent-output-link small { display: block; color: var(--muted-foreground); font-size: 12px; }
 
-.agent-session-menu { position: relative; }
-.agent-session-menu summary { cursor: pointer; list-style: none; padding: 5px 8px; border-radius: 6px; }
-.agent-session-menu summary:hover { background: var(--muted); }
-.agent-session-menu > div { position: absolute; top: 100%; right: 0; z-index: 1; display: grid; width: max-content; padding: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
 .agent-rename { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; padding: 18px; }
 .agent-rename label, .agent-rename input, .agent-rename p { width: 100%; }
 .agent-object-picker { display: grid; gap: 12px; padding: 16px; }
-.agent-object-picker label { display: grid; gap: 5px; font-size: 13px; }
 .agent-object-picker ul { max-height: 38dvh; overflow: auto; }
 .agent-object-picker li button { width: 100%; justify-content: space-between; text-align: left; }
 

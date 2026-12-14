@@ -1,3 +1,4 @@
+import { choose } from './choose';
 import { expect, test } from '@playwright/test';
 
 test('shop overview and themes use the real browser', async ({ page }, testInfo) => {
@@ -10,11 +11,11 @@ test('shop overview and themes use the real browser', async ({ page }, testInfo)
   await expect(page.locator('html')).toHaveClass('dark');
   await expect(page.getByRole('figure').locator('canvas')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('overview-dark.png'), animations: 'disabled' });
-  await page.getByLabel('当前店铺').selectOption('studio');
+  await choose(page,'当前店铺','studio');
   await expect(page.getByText('¥68,000', { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.locator('html')).toHaveClass('dark');
-  await expect(page.getByLabel('当前店铺')).toHaveValue('studio');
+  await expect(page.getByRole('combobox',{name:'当前店铺',exact:true})).toHaveAttribute('data-value','studio');
 });
 
 test('a real EventSource connection produces a simulated report', async ({ page }, testInfo) => {
@@ -39,7 +40,7 @@ test('empty, unavailable and narrow viewport states', async ({ page }) => {
   await page.goto('/shops/flagship/overview');
   await page.getByRole('button', { name: /净销售收入/ }).click();
   await expect(page.getByRole('figure', { name: '净销售收入两期对比' })).toBeVisible();
-  await page.getByLabel('查看日期').selectOption('2026-12-05');
+  await choose(page,'查看日期','2026-12-05');
   await expect(page.getByRole('row')).toHaveCount(2);
   await expect(page.getByRole('cell', { name: '2026-12-05' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -47,13 +48,13 @@ test('empty, unavailable and narrow viewport states', async ({ page }) => {
 
 test('changing period loads its aligned daily records and clears an invalid day scope', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('查看日期').selectOption('2026-12-05');
+  await choose(page,'查看日期','2026-12-05');
   await expect(page.getByRole('row')).toHaveCount(2);
-  await page.getByLabel('统计区间').selectOption('fortnight');
+  await choose(page,'统计区间','fortnight');
   await expect(page.getByText('11/22–12/05 对比 11/08–11/21')).toBeVisible();
   await expect(page.getByRole('cell', { name: '2026-12-05' })).toBeVisible();
-  await page.getByLabel('查看日期').selectOption('2026-11-22');
-  await page.getByLabel('统计区间').selectOption('week');
+  await choose(page,'查看日期','2026-11-22');
+  await choose(page,'统计区间','week');
   await expect(page.getByRole('row')).toHaveCount(8);
 });
 

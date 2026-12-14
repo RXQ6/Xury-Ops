@@ -31,17 +31,18 @@ test('renames, archives and restores a conversation', async ({ page }) => {
   await page.getByLabel('调查问题').fill('你好');
   await page.getByRole('button', { name: '发送' }).click();
   await expect(page.getByRole('heading', { name: '你好', exact: true })).toBeVisible();
-  await page.getByText('•••', { exact:true }).click();
-  await page.getByRole('button', { name: '重命名会话' }).click();
+  await page.getByRole('button',{name:'会话操作'}).click();
+  await page.getByRole('menuitem', { name: '重命名会话' }).click();
   await page.getByLabel('会话名称').fill('例会数据核对');
   await page.getByRole('button', { name: '保存名称' }).click();
   await expect(page.getByRole('heading', { name: '例会数据核对' })).toBeVisible();
-  await page.getByRole('button', { name: '归档会话' }).click();
+  await page.getByRole('button',{name:'会话操作'}).click();
+  await page.getByRole('menuitem', { name: '归档会话' }).click();
   await expect(page.getByLabel('调查问题')).toBeDisabled();
   await page.reload();
-  await page.getByText('•••', { exact:true }).click();
-  await expect(page.getByRole('button', { name: '恢复会话' })).toBeVisible();
-  await page.getByRole('button', { name: '恢复会话' }).click();
+  await page.getByRole('button',{name:'会话操作'}).click();
+  await expect(page.getByRole('menuitem', { name: '恢复会话' })).toBeVisible();
+  await page.getByRole('menuitem', { name: '恢复会话' }).click();
   await expect(page.getByLabel('调查问题')).toBeEnabled();
 });
 

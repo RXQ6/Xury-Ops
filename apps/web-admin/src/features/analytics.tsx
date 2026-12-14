@@ -1,3 +1,4 @@
+import { Picker, periods } from '../design/ui/select';
 import { useQuery } from '@tanstack/react-query';
 import { getJson, type SalesOverview } from '../api/client';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -52,14 +53,11 @@ export function AnalyticsFocus({scope,kind}:{scope:Scope;kind:'inventory'|'ads'}
   const max=Math.max(1,...groups.map(group=>group.count));
   return <>
     <PageHeading title={title} description={inventory?'以可售库存、日均销量与采购提前期判断风险。':query.data.coverage}>
-      {!inventory && <select aria-label="广告统计区间" className="rounded-md border border-border bg-card px-2 py-1.5 text-sm"
-        value={range} onChange={event=>{
-          const next = new URLSearchParams(params);
-          next.set('window',event.target.value);
-          setParams(next);
-        }}>
-        <option value="week">最近 7 天</option><option value="fortnight">最近 14 天</option>
-      </select>}
+      {!inventory && <Picker variant="period" label="广告统计区间" value={range} options={periods} onChange={value=>{
+        const next = new URLSearchParams(params);
+        next.set('window',value);
+        setParams(next);
+      }}/>}
       <Button asChild><Link to={'/shops/'+scope.shopId+'/agent?scenario='+kind+(inventory?'':'&window='+range)}>发起调查</Link></Button>
     </PageHeading>
     {!items.length?<PageState kind="empty" message={inventory?'当前店铺暂无分析记录。':'所选区间内暂无广告日记录。'}/>:<section className={panelClass+' mb-4'}>

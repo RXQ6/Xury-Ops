@@ -1,3 +1,6 @@
+import { Input } from '../../design/ui/input';
+import { Pagination } from '../../design/ui/pagination';
+import { Picker, choices } from '../../design/ui/select';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {ArrowLeft, ArrowRight, Check, CircleDot, Download, Square} from 'lucide-react';
 import {useState} from 'react';
@@ -5,7 +8,7 @@ import {Link, useLocation, useNavigate, useParams} from 'react-router-dom';
 import {getJson, requestJson} from '../../api/client';
 import {type Report, type Run} from '../../api/investigations';
 import {Button} from '../../design/ui/button';
-import {inputClass, PageHeading, PageState, panelClass, Status} from '../../design/module-ui';
+import {PageHeading, PageState, panelClass, Status} from '../../design/module-ui';
 import {exportCsv} from '../commerce/csv';
 import type {Scope} from '../commerce/records';
 
@@ -25,8 +28,9 @@ export function RunTable({shopId,sessionId,embedded=false,mode='runs'}:{shopId:s
     {!embedded&&<PageHeading title={title}/>}
     <section className={panelClass}>{embedded&&<h2 className="border-b border-border px-4 py-3 text-sm font-semibold">{title}</h2>}
       <div className="flex flex-wrap gap-2 p-3">
-        <input className={inputClass} aria-label="搜索调查任务" placeholder="搜索任务或问题" value={search} onChange={event=>{setSearch(event.target.value);setPage(1);}}/>
-        {mode!=='reports'&&<select className={inputClass} aria-label="调查状态" value={filter} onChange={event=>{setFilter(event.target.value);setPage(1);}}><option value="">全部状态</option>{['运行中','已完成','已取消','失败'].map(item=><option key={item}>{item}</option>)}</select>}
+        <Input aria-label="搜索调查任务" placeholder="搜索任务或问题" value={search} onChange={event=>{setSearch(event.target.value);setPage(1);}}/>
+        {mode!=='reports'&&<Picker variant="status" label="调查状态" value={filter} onChange={value=>{setFilter(value);setPage(1);}}
+          options={[{value:'',label:'全部状态'},...choices(['运行中','已完成','已取消','失败'])]}/>}
       </div>
       {query.isPending&&<PageState kind="loading" message="正在读取历史调查…"/>}
       {query.isError&&<PageState kind="error" message={query.error.message} retry={()=>void query.refetch()}/>}
@@ -34,9 +38,7 @@ export function RunTable({shopId,sessionId,embedded=false,mode='runs'}:{shopId:s
       {!!items.length&&<div className="overflow-x-auto"><table className="w-full min-w-[520px] text-left text-[13px]"><thead className="border-y border-border bg-muted text-xs text-muted-foreground"><tr><th className="px-3 py-2">调查任务</th><th className="px-3 py-2">创建时间</th><th className="px-3 py-2">状态</th></tr></thead>
         <tbody>{items.slice((currentPage-1)*8,currentPage*8).map(run=><tr key={run.id} className="border-b border-border last:border-0"><td className="px-3 py-2"><Link to={mode==='governance'?'/shops/'+shopId+'/governance/runs/'+run.id:root(shopId)+(mode==='reports'?'/reports/':'/runs/')+run.id} className="font-medium text-emphasis hover:underline">{run.title}</Link><p className="max-w-md truncate text-xs text-muted-foreground">{run.question}</p></td><td className="px-3 py-2 tabular-nums">{time(run.startedAt)}</td><td className="px-3 py-2"><Status value={run.status}/></td></tr>)}</tbody>
       </table></div>}
-      {!!items.length&&<div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
-        <span>共 {items.length} 条 · 第 {currentPage} 页</span><div className="flex gap-2"><Button disabled={currentPage<=1} onClick={()=>setPage(currentPage-1)}>上一页</Button><Button disabled={currentPage*8>=items.length} onClick={()=>setPage(currentPage+1)}>下一页</Button></div>
-      </div>}
+      {!!items.length&&<Pagination page={currentPage} pageSize={8} total={items.length} onChange={setPage}/>}
     </section>
   </>;
 }

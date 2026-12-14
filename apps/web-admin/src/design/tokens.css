@@ -1,0 +1,17 @@
+/* Shared surfaces and interaction states. Keep geometry stable across focus and press. */
+:root {
+  --line-strong: #d8dbe3;
+  --line-hover: #b9bdcb;
+  --ring: color-mix(in srgb,var(--emphasis) 14%,transparent);
+  --focus-line: color-mix(in srgb,var(--emphasis) 70%,var(--border));
+  --lift: 0 1px 2px #15172b09;
+  --overlay: 0 10px 26px -6px #12163121,0 3px 7px -3px #12163112,0 0 0 1px #181c3210;
+  --ease-out: cubic-bezier(.2,.74,.28,1);
+}
+:root.dark {
+  --line-strong:#393c45;
+  --line-hover:#535867;
+  --ring:color-mix(in srgb,var(--emphasis) 19%,transparent);
+  --overlay:0 12px 36px -5px #0008,0 2px 6px #0004,0 0 0 1px #ffffff0a;
+}
+:focus-visible {outline:2px solid var(--focus-line);outline-offset:2px}

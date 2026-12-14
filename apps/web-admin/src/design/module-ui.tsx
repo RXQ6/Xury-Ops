@@ -2,8 +2,8 @@ import { CircleAlert, Inbox, LoaderCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from './ui/button';
 
-export const inputClass = 'min-h-9 min-w-0 rounded-md border border-border bg-card px-2.5 py-1.5 text-[13px] text-foreground';
-export const panelClass = 'min-w-0 rounded-lg border border-border bg-card';
+export const inputClass = 'min-h-8 min-w-0 rounded-md border border-border bg-card px-2.5 py-1.5 text-[13px] text-foreground';
+export const panelClass = 'min-w-0 rounded-xl border border-border bg-card shadow-[0_1px_2px_#11182705]';
 
 export function PageHeading({ title, description, children }: { title:string; description?:string; children?:ReactNode }) {
   return <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -20,6 +20,7 @@ export function PageState({ kind, message, retry }: { kind:'loading'|'empty'|'er
 }
 
 export function Status({ value }: { value:string }) {
-  const color = /失败|拒绝|风险|取消|过期/.test(value) ? 'text-negative' : /成功|完成|正常|启用|在售|已支付|已履约|已入库|已批准|已通过/.test(value) ? 'text-positive' : 'text-muted-foreground';
-  return <span className={'inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs '+color}><i className="size-1.5 rounded-full bg-current" aria-hidden />{value}</span>;
+  const color = /失败|拒绝|风险|过期/.test(value) ? 'text-negative bg-negative/8' :
+    /^待|进行中|运行中/.test(value) ? 'text-amber-800 dark:text-amber-300 bg-amber-500/10' : /成功|完成|正常|启用|在售|已支付|已履约|已入库|已批准|已通过/.test(value) ? 'text-positive bg-positive/8' : 'text-muted-foreground bg-muted';
+  return <span className={'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs '+color}><i className="size-1.5 rounded-full bg-current" aria-hidden />{value}</span>;
 }

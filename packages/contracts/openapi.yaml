@@ -1,57 +1,171 @@
 openapi: 3.1.0
 info:
-  title: Commerce web
-  version: 0.2.0
-  description: Frontend Mock contract. Resource payloads and command transitions are documented in docs/frontend/API-CONTRACT.md.
+  title: Xury Ops · 浏览器演示契约
+  version: 0.3.0
+  description: 对应 MSW。演示角色登录、业务动作与 v1/v2 助手。Java 目标差异见 docs/api/README.md。
 paths:
-  /api/v1/platform/tenants:
+  /api/v1/auth/session:
     get:
-      operationId: listPlatformTenants
+      operationId: getSession
+      tags: [店铺]
+      summary: 读取演示身份
       responses:
-        "200": { description: Authorized platform tenant summaries }
-        "403": { $ref: "#/components/responses/ApiError" }
-  /api/v1/platform/tenants/{tenantId}/members:
-    parameters:
-      - { in: path, name: tenantId, required: true, schema: { type: string } }
-    get:
-      operationId: listEligibleTenantMembers
-      parameters:
-        - { in: query, name: status, schema: { type: string, enum: [active] } }
-        - { in: query, name: q, schema: { type: string } }
-        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
-        - { in: query, name: pageSize, schema: { type: integer, minimum: 1, maximum: 100 } }
+        '200':
+          description: 读取演示身份成功
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - {$ref: '#/components/schemas/Profile'}
+                - {type: 'null'}
+  /api/v1/auth/login:
+    post:
+      operationId: loginDemo
+      tags: [店铺]
+      summary: 切换模拟角色
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role:
+                  type: string
+                  enum: [platform, admin, operator, inventory, finance, ads]
+              required: [role]
       responses:
-        "200": { description: Paginated active member identities }
-        "403": { $ref: "#/components/responses/ApiError" }
-        "404": { $ref: "#/components/responses/ApiError" }
-  /api/v1/platform/tenants/{tenantId}/shops:
-    parameters:
-      - { in: path, name: tenantId, required: true, schema: { type: string } }
-    get:
-      operationId: listPlatformShops
-      parameters:
-        - { in: query, name: q, schema: { type: string } }
-        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
-        - { in: query, name: pageSize, schema: { type: integer, minimum: 1, maximum: 100 } }
+        '200':
+          description: 切换模拟角色成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Profile'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/auth/logout:
+    post:
+      operationId: logoutDemo
+      tags: [店铺]
+      summary: 退出演示
       responses:
-        "200":
-          description: Paginated shop metadata
+        '200':
+          description: 退出演示成功
           content:
             application/json:
               schema:
                 type: object
-                required: [items, total, page, pageSize]
                 properties:
-                  items: { type: array, items: { $ref: "#/components/schemas/PlatformShop" } }
-                  total: { type: integer }
-                  page: { type: integer }
-                  pageSize: { type: integer }
-        "403": { $ref: "#/components/responses/ApiError" }
-        "404": { $ref: "#/components/responses/ApiError" }
+                  success: {type: boolean}
+                required: [success]
+  /api/v1/shops:
+    get:
+      operationId: listAuthorizedShops
+      tags: [店铺]
+      summary: 读取获授权店铺
+      responses:
+        '200':
+          description: 读取获授权店铺成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Shop'}
+        '401': {$ref: '#/components/responses/ApiError'}
+  /api/v1/platform/tenants:
+    get:
+      operationId: listPlatformTenants
+      tags: [店铺]
+      summary: 平台租户
+      responses:
+        '200':
+          description: 平台租户成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: {type: string}
+                    name: {type: string}
+                  required: [id, name]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+  /api/v1/platform/tenants/{tenantId}/members:
+    parameters:
+    - {$ref: '#/components/parameters/tenantId'}
+    get:
+      operationId: listEligibleTenantMembers
+      tags: [店铺]
+      summary: 候选管理员
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [active]
+      responses:
+        '200':
+          description: 候选管理员成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        userId: {type: string}
+                        displayName: {type: string}
+                      required: [userId, displayName]
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/platform/tenants/{tenantId}/shops:
+    parameters:
+    - {$ref: '#/components/parameters/tenantId'}
+    get:
+      operationId: listPlatformShops
+      tags: [店铺]
+      summary: 店铺目录
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      responses:
+        '200':
+          description: 店铺目录成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/PlatformShop'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
     post:
       operationId: createPlatformShop
       parameters:
-        - { in: header, name: Idempotency-Key, required: true, schema: { type: string, maxLength: 128 } }
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema: {type: string, maxLength: 128}
       requestBody:
         required: true
         content:
@@ -60,235 +174,3069 @@ paths:
               type: object
               required: [name, code, initialAdminUserId]
               properties:
-                name: { type: string, minLength: 2, maxLength: 50 }
-                code: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]$' }
-                initialAdminUserId: { type: string }
+                name: {type: string, minLength: 2, maxLength: 50}
+                code: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]$'}
+                initialAdminUserId: {type: string}
       responses:
-        "201":
+        '201':
           description: Created shop, or the original shop when the request is replayed
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/PlatformShop" }
-        "401": { $ref: "#/components/responses/ApiError" }
-        "403": { $ref: "#/components/responses/ApiError" }
-        "404": { $ref: "#/components/responses/ApiError" }
-        "409": { $ref: "#/components/responses/ApiError" }
-        "422": { $ref: "#/components/responses/ApiError" }
-  /api/v1/auth/session:
-    get:
-      responses:
-        "200": { description: Current demo profile or null }
-  /api/v1/auth/login:
-    post:
-      responses:
-        "200": { description: Active demo profile }
-        "422": { $ref: "#/components/responses/ApiError" }
-  /api/v1/auth/logout:
-    post:
-      responses:
-        "200": { description: Session cleared }
-  /api/v1/shops:
-    get:
-      operationId: listAuthorizedShops
-      responses:
-        "200":
-          description: Authorized shops
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  required: [id, name]
-                  properties:
-                    id: { type: string }
-                    name: { type: string }
+              schema: {$ref: '#/components/schemas/PlatformShop'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+      tags: [店铺]
+      summary: 开店并绑定首任管理员
   /api/v1/shops/{shopId}/metrics/sales:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
     get:
       operationId: getSalesMetrics
+      tags: [店铺]
+      summary: 两期经营数据和当前待办
       parameters:
-        - { in: path, name: shopId, required: true, schema: { type: string } }
-        - { in: query, name: window, schema: { type: string, enum: [week, fortnight] } }
+      - name: window
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [week, fortnight]
+      - name: scenario
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [unavailable]
       responses:
-        "200":
-          description: Current and comparison aggregates
+        '200':
+          description: 两期经营数据和当前待办成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SalesOverview'}
+        '400': {$ref: '#/components/responses/ApiError'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '503': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/products:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listProducts
+      tags: [商品]
+      summary: 查询商品
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询商品成功
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SalesOverview"
-        "404":
-          $ref: "#/components/responses/ApiError"
-        "503":
-          $ref: "#/components/responses/ApiError"
-  /api/v1/shops/{shopId}/{resource}:
-    parameters:
-      - { in: path, name: shopId, required: true, schema: { type: string } }
-      - { in: path, name: resource, required: true, schema: { type: string } }
-    get:
-      operationId: listBusinessRecords
-      parameters:
-        - { in: query, name: q, schema: { type: string } }
-        - { in: query, name: status, schema: { type: string } }
-        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
-        - { in: query, name: pageSize, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
-      responses:
-        "200": { description: Filtered items, total, page and pageSize }
-        "403": { $ref: "#/components/responses/ApiError" }
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Products'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
     post:
-      operationId: createBusinessRecord
+      operationId: createProducts
+      tags: [商品]
+      summary: 新建商品
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductsInput'}
       responses:
-        "201": { description: Created scoped record }
-        "422": { $ref: "#/components/responses/ApiError" }
-  /api/v1/shops/{shopId}/{resource}/{recordId}:
+        '201':
+          description: 新建商品成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Products'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/products/{recordId}:
     parameters:
-      - { in: path, name: shopId, required: true, schema: { type: string } }
-      - { in: path, name: resource, required: true, schema: { type: string } }
-      - { in: path, name: recordId, required: true, schema: { type: string } }
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
     get:
+      operationId: getProducts
+      tags: [商品]
+      summary: 读取商品
       responses:
-        "200": { description: Scoped business detail }
-        "404": { $ref: "#/components/responses/ApiError" }
+        '200':
+          description: 读取商品成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Products'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
     patch:
+      operationId: updateProducts
+      tags: [商品]
+      summary: 保存商品
+      description: 按完整表单提交。SKU 所属商品保持原值。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductsInput'}
       responses:
-        "200": { description: Updated editable record }
-        "403": { $ref: "#/components/responses/ApiError" }
-  /api/v1/shops/{shopId}/{resource}/{recordId}/actions/{action}:
+        '200':
+          description: 保存商品成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Products'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/skus:
     parameters:
-      - { in: path, name: shopId, required: true, schema: { type: string } }
-      - { in: path, name: resource, required: true, schema: { type: string } }
-      - { in: path, name: recordId, required: true, schema: { type: string } }
-      - { in: path, name: action, required: true, schema: { type: string } }
-    post:
-      responses:
-        "200": { description: Operation result or receipt }
-        "409": { $ref: "#/components/responses/ApiError" }
-  /api/v1/agent/sessions:
+    - {$ref: '#/components/parameters/shopId'}
     get:
+      operationId: listSkus
+      tags: [SKU]
+      summary: 查询SKU
       parameters:
-        - { in: query, name: shopId, required: true, schema: { type: string } }
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
       responses:
-        "200": { description: Recent conversation IDs, titles and update times for this shop }
+        '200':
+          description: 查询SKU成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Skus'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
     post:
+      operationId: createSkus
+      tags: [SKU]
+      summary: 新建SKU
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SkusInput'}
       responses:
-        "201": { description: Created store-bound session }
-  /api/v1/agent/sessions/{sessionId}/messages:
+        '201':
+          description: 新建SKU成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Skus'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/skus/{recordId}:
     parameters:
-      - { in: path, name: sessionId, required: true, schema: { type: string } }
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
     get:
-      parameters:
-        - { in: query, name: shopId, required: true, schema: { type: string } }
+      operationId: getSkus
+      tags: [SKU]
+      summary: 读取SKU
       responses:
-        "200": { description: Persisted conversation exchanges without an associated investigation }
-        "404": { $ref: "#/components/responses/ApiError" }
+        '200':
+          description: 读取SKU成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Skus'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    patch:
+      operationId: updateSkus
+      tags: [SKU]
+      summary: 保存SKU
+      description: 按完整表单提交。SKU 所属商品保持原值。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SkusInput'}
+      responses:
+        '200':
+          description: 保存SKU成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Skus'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/categories:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listCategories
+      tags: [分类]
+      summary: 查询分类
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询分类成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Categories'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
     post:
+      operationId: createCategories
+      tags: [分类]
+      summary: 新建分类
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CategoriesInput'}
+      responses:
+        '201':
+          description: 新建分类成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Categories'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/categories/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getCategories
+      tags: [分类]
+      summary: 读取分类
+      responses:
+        '200':
+          description: 读取分类成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Categories'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    patch:
+      operationId: updateCategories
+      tags: [分类]
+      summary: 保存分类
+      description: 按完整表单提交。SKU 所属商品保持原值。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CategoriesInput'}
+      responses:
+        '200':
+          description: 保存分类成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Categories'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/orders:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listOrders
+      tags: [订单]
+      summary: 查询订单
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询订单成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Orders'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    post:
+      operationId: createOrders
+      tags: [订单]
+      summary: 新建订单
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OrdersInput'}
+      responses:
+        '201':
+          description: 新建订单成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Orders'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/orders/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getOrders
+      tags: [订单]
+      summary: 读取订单
+      responses:
+        '200':
+          description: 读取订单成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Orders'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/refunds:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listRefunds
+      tags: [退款]
+      summary: 查询退款
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询退款成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Refunds'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/refunds/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getRefunds
+      tags: [退款]
+      summary: 读取退款
+      responses:
+        '200':
+          description: 读取退款成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Refunds'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/inventory:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listInventory
+      tags: [库存]
+      summary: 查询库存
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询库存成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Inventory'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/inventory/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getInventory
+      tags: [库存]
+      summary: 读取库存
+      responses:
+        '200':
+          description: 读取库存成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Inventory'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/ledger:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listLedger
+      tags: [库存流水]
+      summary: 查询库存流水
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询库存流水成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Ledger'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/ledger/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getLedger
+      tags: [库存流水]
+      summary: 读取库存流水
+      responses:
+        '200':
+          description: 读取库存流水成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Ledger'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/purchase-tasks:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listPurchaseTasks
+      tags: [补货任务]
+      summary: 查询补货任务
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询补货任务成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/PurchaseTasks'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/purchase-tasks/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getPurchaseTasks
+      tags: [补货任务]
+      summary: 读取补货任务
+      responses:
+        '200':
+          description: 读取补货任务成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PurchaseTasks'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/promotions:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listPromotions
+      tags: [促销]
+      summary: 查询促销
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询促销成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Promotions'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    post:
+      operationId: createPromotions
+      tags: [促销]
+      summary: 新建促销
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PromotionsInput'}
+      responses:
+        '201':
+          description: 新建促销成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Promotions'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/promotions/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getPromotions
+      tags: [促销]
+      summary: 读取促销
+      responses:
+        '200':
+          description: 读取促销成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Promotions'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    patch:
+      operationId: updatePromotions
+      tags: [促销]
+      summary: 保存促销
+      description: 按完整表单提交。SKU 所属商品保持原值。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PromotionsInput'}
+      responses:
+        '200':
+          description: 保存促销成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Promotions'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/ads:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listAds
+      tags: [广告计划]
+      summary: 查询广告计划
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询广告计划成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Ads'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    post:
+      operationId: createAds
+      tags: [广告计划]
+      summary: 新建广告计划
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdsInput'}
+      responses:
+        '201':
+          description: 新建广告计划成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Ads'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/ads/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getAds
+      tags: [广告计划]
+      summary: 读取广告计划
+      responses:
+        '200':
+          description: 读取广告计划成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Ads'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    patch:
+      operationId: updateAds
+      tags: [广告计划]
+      summary: 保存广告计划
+      description: 按完整表单提交。SKU 所属商品保持原值。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdsInput'}
+      responses:
+        '200':
+          description: 保存广告计划成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Ads'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/ad-days:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listAdDays
+      tags: [广告日统计]
+      summary: 查询广告日统计
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询广告日统计成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/AdDays'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/ad-days/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getAdDays
+      tags: [广告日统计]
+      summary: 读取广告日统计
+      responses:
+        '200':
+          description: 读取广告日统计成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdDays'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/customers:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listCustomers
+      tags: [客户]
+      summary: 查询客户
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询客户成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Customers'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/customers/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getCustomers
+      tags: [客户]
+      summary: 读取客户
+      responses:
+        '200':
+          description: 读取客户成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Customers'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/imports:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listImports
+      tags: [导入批次]
+      summary: 查询导入批次
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询导入批次成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Imports'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    post:
+      operationId: createImports
+      tags: [导入批次]
+      summary: 新建导入批次
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ImportsInput'}
+      responses:
+        '201':
+          description: 新建导入批次成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Imports'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/imports/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getImports
+      tags: [导入批次]
+      summary: 读取导入批次
+      responses:
+        '200':
+          description: 读取导入批次成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Imports'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/members:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listMembers
+      tags: [成员]
+      summary: 查询成员
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询成员成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Members'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    post:
+      operationId: createMembers
+      tags: [成员]
+      summary: 新建成员
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MembersInput'}
+      responses:
+        '201':
+          description: 新建成员成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Members'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/members/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getMembers
+      tags: [成员]
+      summary: 读取成员
+      responses:
+        '200':
+          description: 读取成员成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Members'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    patch:
+      operationId: updateMembers
+      tags: [成员]
+      summary: 保存成员
+      description: 按完整表单提交。SKU 所属商品保持原值。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MembersInput'}
+      responses:
+        '200':
+          description: 保存成员成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Members'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/roles:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listRoles
+      tags: [角色]
+      summary: 查询角色
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询角色成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Roles'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/roles/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getRoles
+      tags: [角色]
+      summary: 读取角色
+      responses:
+        '200':
+          description: 读取角色成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Roles'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/audit:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listAudit
+      tags: [审计]
+      summary: 查询审计
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询审计成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Audit'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/audit/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getAudit
+      tags: [审计]
+      summary: 读取审计
+      responses:
+        '200':
+          description: 读取审计成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Audit'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/evaluations:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listEvaluations
+      tags: [评测]
+      summary: 查询评测
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询评测成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Evaluations'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/evaluations/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getEvaluations
+      tags: [评测]
+      summary: 读取评测
+      responses:
+        '200':
+          description: 读取评测成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Evaluations'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/inspections:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listInspections
+      tags: [巡检规则]
+      summary: 查询巡检规则
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询巡检规则成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Inspections'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    post:
+      operationId: createInspections
+      tags: [巡检规则]
+      summary: 新建巡检规则
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/InspectionsInput'}
+      responses:
+        '201':
+          description: 新建巡检规则成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Inspections'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/inspections/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getInspections
+      tags: [巡检规则]
+      summary: 读取巡检规则
+      responses:
+        '200':
+          description: 读取巡检规则成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Inspections'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    patch:
+      operationId: updateInspections
+      tags: [巡检规则]
+      summary: 保存巡检规则
+      description: 按完整表单提交。SKU 所属商品保持原值。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/InspectionsInput'}
+      responses:
+        '200':
+          description: 保存巡检规则成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Inspections'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/notices:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listNotices
+      tags: [通知]
+      summary: 查询通知
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询通知成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Notices'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/notices/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getNotices
+      tags: [通知]
+      summary: 读取通知
+      responses:
+        '200':
+          description: 读取通知成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Notices'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/approvals:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listApprovals
+      tags: [提案]
+      summary: 查询提案
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询提案成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Approvals'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    post:
+      operationId: createApprovals
+      tags: [提案]
+      summary: 新建提案
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ApprovalsInput'}
+      responses:
+        '201':
+          description: 新建提案成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Approvals'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/approvals/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getApprovals
+      tags: [提案]
+      summary: 读取提案
+      responses:
+        '200':
+          description: 读取提案成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Approvals'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/receipts:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listReceipts
+      tags: [回执]
+      summary: 查询回执
+      parameters:
+      - {$ref: '#/components/parameters/q'}
+      - {$ref: '#/components/parameters/page'}
+      - {$ref: '#/components/parameters/pageSize'}
+      - {$ref: '#/components/parameters/status'}
+      - {$ref: '#/components/parameters/warehouse'}
+      - {$ref: '#/components/parameters/skuId'}
+      - {$ref: '#/components/parameters/productId'}
+      - {$ref: '#/components/parameters/customerId'}
+      - {$ref: '#/components/parameters/campaignId'}
+      - {$ref: '#/components/parameters/inventoryId'}
+      - {$ref: '#/components/parameters/orderId'}
+      responses:
+        '200':
+          description: 查询回执成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Receipts'}
+                  page: {type: integer, minimum: 1}
+                  pageSize: {type: integer, minimum: 1}
+                  total: {type: integer, minimum: 0}
+                required: [items, page, pageSize, total]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/receipts/{recordId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    get:
+      operationId: getReceipts
+      tags: [回执]
+      summary: 读取回执
+      responses:
+        '200':
+          description: 读取回执成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipts'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/orders/{recordId}/actions/pay:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    post:
+      operationId: payOrders
+      tags: [订单]
+      summary: 确认模拟支付
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, maxProperties: 0}
+      responses:
+        '200':
+          description: 确认模拟支付成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Orders'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/orders/{recordId}/actions/cancel:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    post:
+      operationId: cancelOrders
+      tags: [订单]
+      summary: 取消订单
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, maxProperties: 0}
+      responses:
+        '200':
+          description: 取消订单成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Orders'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/orders/{recordId}/actions/fulfill:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    post:
+      operationId: fulfillOrders
+      tags: [订单]
+      summary: 确认履约
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, maxProperties: 0}
+      responses:
+        '200':
+          description: 确认履约成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Orders'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/orders/{recordId}/actions/refund:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    post:
+      operationId: refundOrders
+      tags: [订单]
+      summary: 发起退款
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [shopId, question]
               properties:
-                shopId: { type: string }
-                question: { type: string, minLength: 1, maxLength: 500 }
-                scenario: { type: string, enum: [profit, inventory, ads, combined] }
-                period: { type: string, enum: [week, fortnight] }
-                target: { type: string }
+                quantity:
+                  oneOf:
+                  - {type: integer, minimum: 1}
+                  - {type: string, pattern: '^[1-9][0-9]*$'}
+                description: {type: string}
+              required: [quantity]
       responses:
-        "201": { description: Assistant guidance saved, returns noteId }
-        "202": { description: Investigation started, returns runId }
-        "403": { $ref: "#/components/responses/ApiError" }
-        "404": { $ref: "#/components/responses/ApiError" }
-        "422": { $ref: "#/components/responses/ApiError" }
-  /api/v1/agent/sessions/{sessionId}/runs:
-    parameters:
-      - { in: path, name: sessionId, required: true, schema: { type: string } }
-    post:
-      responses:
-        "202": { description: Accepted with runId }
-        "422": { $ref: "#/components/responses/ApiError" }
-  /api/v1/agent/runs:
-    get:
-      parameters:
-        - { in: query, name: shopId, required: true, schema: { type: string } }
-      responses:
-        "200": { description: Run history for the requested shop }
-  /api/v1/agent/runs/{runId}:
-    parameters:
-      - { in: path, name: runId, required: true, schema: { type: string } }
-    get:
-      responses:
-        "200": { description: Run snapshot and report availability }
-        "404": { $ref: "#/components/responses/ApiError" }
-  /api/v1/agent/runs/{runId}/cancel:
-    parameters:
-      - { in: path, name: runId, required: true, schema: { type: string } }
-    post:
-      responses:
-        "200": { description: Cancelled run snapshot }
-        "409": { $ref: "#/components/responses/ApiError" }
-  /api/v1/agent/runs/{runId}/events:
-    get:
-      operationId: streamRunEvents
-      parameters:
-        - { in: path, name: runId, required: true, schema: { type: string } }
-        - { in: header, name: Last-Event-ID, schema: { type: integer, minimum: 0 } }
-      responses:
-        "200":
-          description: UTF-8 SSE frames. The id field equals seq. Event payloads follow the shared RunEvent discriminated union.
+        '200':
+          description: 发起退款成功
           content:
-            text/event-stream:
-              schema: { type: string }
-        "404":
-          $ref: "#/components/responses/ApiError"
-  /api/v1/agent/reports/{reportId}:
-    get:
-      operationId: getScopedReport
-      parameters:
-        - { in: path, name: reportId, required: true, schema: { type: string } }
-        - { in: query, name: shopId, required: true, schema: { type: string } }
+            application/json:
+              schema: {$ref: '#/components/schemas/Refunds'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/refunds/{recordId}/actions/receive:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    post:
+      operationId: receiveRefunds
+      tags: [退款]
+      summary: 验收入库
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, maxProperties: 0}
       responses:
-        "200":
-          description: Report evidence and contribution breakdown
+        '200':
+          description: 验收入库成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Refunds'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/purchase-tasks/{recordId}/actions/receive:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    post:
+      operationId: receivePurchaseTasks
+      tags: [补货任务]
+      summary: 验收入库
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, maxProperties: 0}
+      responses:
+        '200':
+          description: 验收入库成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PurchaseTasks'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/approvals/{recordId}/actions/approve:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    post:
+      operationId: approveApprovals
+      tags: [提案]
+      summary: 批准
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, maxProperties: 0}
+      responses:
+        '200':
+          description: 批准成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Approvals'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/approvals/{recordId}/actions/reject:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    post:
+      operationId: rejectApprovals
+      tags: [提案]
+      summary: 拒绝
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, maxProperties: 0}
+      responses:
+        '200':
+          description: 拒绝成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Approvals'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/approvals/{recordId}/actions/execute:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    post:
+      operationId: executeApprovals
+      tags: [提案]
+      summary: 模拟执行并取回执
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, maxProperties: 0}
+      responses:
+        '200':
+          description: 模拟执行并取回执成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipts'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/approvals/{recordId}/actions/reconcile:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    post:
+      operationId: reconcileApprovals
+      tags: [提案]
+      summary: 核对预算原值
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, maxProperties: 0}
+      responses:
+        '200':
+          description: 核对预算原值成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Approvals'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/inspections/{recordId}/actions/run:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    post:
+      operationId: runInspections
+      tags: [巡检规则]
+      summary: 手动巡检并生成通知
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, maxProperties: 0}
+      responses:
+        '200':
+          description: 手动巡检并生成通知成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Notices'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/shops/{shopId}/notices/{recordId}/actions/read:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/recordId'}
+    post:
+      operationId: readNotices
+      tags: [通知]
+      summary: 标为已读
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, maxProperties: 0}
+      responses:
+        '200':
+          description: 标为已读成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Notices'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/agent/sessions:
+    get:
+      operationId: listSessionsV1
+      tags: [助手 v1]
+      summary: 列出会话
+      parameters:
+      - name: shopId
+        in: query
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: 列出会话成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Summary'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    post:
+      operationId: createSessionV1
+      tags: [助手 v1]
+      summary: 创建会话
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                shopId: {type: string}
+              required: [shopId]
+      responses:
+        '201':
+          description: 创建会话成功
           content:
             application/json:
               schema:
                 type: object
-                required: [asOf, evidence]
                 properties:
-                  asOf: { type: string, format: date-time }
-                  id: { type: string }
-                  title: { type: string }
-                  headline: { type: string }
-                  summary: { type: string }
-                  generatedAt: { type: string, format: date-time }
-                  recommendation: { type: string }
-                  limits: { type: array, items: { type: string } }
-                  metricVersion: { type: string }
-                  contributionChange: { type: string }
-                  effects:
+                  id: {type: string}
+                  shopId: {type: string}
+                required: [id, shopId]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/agent/runs/{runId}:
+    parameters:
+    - {$ref: '#/components/parameters/runId'}
+    get:
+      operationId: getRunV1
+      tags: [助手 v1]
+      summary: 读取运行快照
+      parameters:
+      - name: shopId
+        in: query
+        required: false
+        schema: {type: string}
+      responses:
+        '200':
+          description: 读取运行快照成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Run'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/agent/runs/{runId}/events:
+    parameters:
+    - {$ref: '#/components/parameters/runId'}
+    get:
+      operationId: streamRunEventsV1
+      tags: [助手 v1]
+      summary: 订阅 SSE。帧 id 等于 seq，data 见 RunEvent
+      parameters:
+      - name: after
+        in: query
+        required: false
+        schema: {type: integer, minimum: 0}
+      - name: Last-Event-ID
+        in: header
+        required: false
+        schema: {type: integer, minimum: 0}
+      responses:
+        '200':
+          description: 订阅 SSE。帧 id 等于 seq，data 见 RunEvent成功
+          content:
+            text/event-stream:
+              schema: {type: string}
+              example: 'id: 8
+
+                data: {"type":"run.finished","seq":8,"runId":"r","occurredAt":"2026-12-05T00:00:00Z","payload":{"status":"succeeded"}}
+
+
+                '
+        '400': {$ref: '#/components/responses/ApiError'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v2/agent/shops/{shopId}/sessions:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    get:
+      operationId: listSessionsV2
+      tags: [助手 v2]
+      summary: 列出会话
+      responses:
+        '200':
+          description: 列出会话成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Summary'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    post:
+      operationId: createSessionV2
+      tags: [助手 v2]
+      summary: 创建会话
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clientSessionId: {type: string, format: uuid}
+              required: [clientSessionId]
+      responses:
+        '201':
+          description: 创建会话成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {type: string}
+                required: [id]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v2/agent/shops/{shopId}/runs/{runId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/runId'}
+    get:
+      operationId: getRunV2
+      tags: [助手 v2]
+      summary: 读取运行快照
+      responses:
+        '200':
+          description: 读取运行快照成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  run: {$ref: '#/components/schemas/Run'}
+                  events:
                     type: array
-                    items:
-                      type: object
-                      required: [label, amount]
-                      properties:
-                        label: { type: string }
-                        amount: { type: string }
-                  evidence:
-                    type: array
-                    items:
-                      oneOf:
-                        - $ref: "#/components/schemas/SalesMetric"
-                        - type: object
-                          required: [id, title, summary, path]
-                          properties:
-                            id: { type: string }
-                            title: { type: string }
-                            summary: { type: string }
-                            path: { type: string }
-        "404":
-          $ref: "#/components/responses/ApiError"
+                    items: {$ref: '#/components/schemas/RunEvent'}
+                  lastSeq: {type: integer, minimum: 0}
+                required: [run, events, lastSeq]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v2/agent/shops/{shopId}/runs/{runId}/events:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/runId'}
+    get:
+      operationId: streamRunEventsV2
+      tags: [助手 v2]
+      summary: 订阅 SSE。帧 id 等于 seq，data 见 RunEvent
+      parameters:
+      - name: after
+        in: query
+        required: false
+        schema: {type: integer, minimum: 0}
+      - name: Last-Event-ID
+        in: header
+        required: false
+        schema: {type: integer, minimum: 0}
+      responses:
+        '200':
+          description: 订阅 SSE。帧 id 等于 seq，data 见 RunEvent成功
+          content:
+            text/event-stream:
+              schema: {type: string}
+              example: 'id: 8
+
+                data: {"type":"run.finished","seq":8,"runId":"r","occurredAt":"2026-12-05T00:00:00Z","payload":{"status":"succeeded"}}
+
+
+                '
+        '400': {$ref: '#/components/responses/ApiError'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/agent/sessions/{sessionId}/messages:
+    parameters:
+    - {$ref: '#/components/parameters/sessionId'}
+    get:
+      operationId: listNotes
+      tags: [助手 v1]
+      summary: 普通消息
+      parameters:
+      - name: shopId
+        in: query
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: 普通消息成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: {type: string}
+                    question: {type: string}
+                    answer: {type: string}
+                    createdAt: {type: string, format: date-time}
+                  required: [id, question, answer, createdAt]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    post:
+      operationId: sendMessage
+      tags: [助手 v1]
+      summary: 提交旧版消息
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                shopId: {type: string}
+                question: {type: string, minLength: 1, maxLength: 500, pattern: \S}
+                scenario:
+                  type: string
+                  enum: [profit, inventory, ads, combined]
+                target: {type: string}
+                period:
+                  type: string
+                  enum: [week, fortnight]
+                demoFailure: {type: boolean}
+              required: [shopId, question]
+      responses:
+        '201':
+          description: 提交旧版消息成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  noteId: {type: string}
+                required: [noteId]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+        '202':
+          description: 已创建调查
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  runId: {type: string}
+                required: [runId]
+  /api/v1/agent/sessions/{sessionId}/runs:
+    parameters:
+    - {$ref: '#/components/parameters/sessionId'}
+    post:
+      operationId: createRun
+      tags: [助手 v1]
+      summary: 启动旧版调查
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                shopId: {type: string}
+                question: {type: string, minLength: 1, maxLength: 500, pattern: \S}
+                scenario:
+                  type: string
+                  enum: [profit, inventory, ads, combined]
+                target: {type: string}
+                period:
+                  type: string
+                  enum: [week, fortnight]
+                demoFailure: {type: boolean}
+              required: [shopId, question, scenario]
+      responses:
+        '202':
+          description: 启动旧版调查成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  runId: {type: string}
+                required: [runId]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v1/agent/runs:
+    get:
+      operationId: listRuns
+      tags: [助手 v1]
+      summary: 调查历史
+      parameters:
+      - name: shopId
+        in: query
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: 调查历史成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Run'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/v1/agent/runs/{runId}/cancel:
+    parameters:
+    - {$ref: '#/components/parameters/runId'}
+    post:
+      operationId: cancelRun
+      tags: [助手 v1]
+      summary: 停止调查
+      responses:
+        '200':
+          description: 停止调查成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Run'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+  /api/v1/agent/reports/{reportId}:
+    parameters:
+    - {$ref: '#/components/parameters/reportId'}
+    get:
+      operationId: getScopedReport
+      tags: [助手 v1]
+      summary: 读取报告与证据
+      parameters:
+      - name: shopId
+        in: query
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: 读取报告与证据成功
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - {$ref: '#/components/schemas/Report'}
+                - {$ref: '#/components/schemas/LegacyReport'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+  /api/v2/agent/shops/{shopId}/sessions/{sessionId}:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/sessionId'}
+    patch:
+      operationId: changeSession
+      tags: [助手 v2]
+      summary: 重命名、归档或恢复
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: {type: string, minLength: 1, maxLength: 80}
+                archived: {type: boolean}
+              minProperties: 1
+      responses:
+        '200':
+          description: 重命名、归档或恢复成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {type: string}
+                  title: {type: string}
+                  archived: {type: boolean}
+                  owner: {type: string}
+                required: [id]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/v2/agent/shops/{shopId}/sessions/{sessionId}/turns:
+    parameters:
+    - {$ref: '#/components/parameters/shopId'}
+    - {$ref: '#/components/parameters/sessionId'}
+    post:
+      operationId: submitTurn
+      tags: [助手 v2]
+      summary: 发送或追问
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clientTurnId: {type: string, format: uuid}
+                text: {type: string, minLength: 1, maxLength: 500, pattern: \S}
+                context:
+                  type: object
+                  properties:
+                    scenario:
+                      type: string
+                      enum: [profit, inventory, ads, combined]
+                    target: {type: string}
+                    period:
+                      type: string
+                      enum: [week, fortnight]
+                demoFailure: {type: boolean}
+              required: [clientTurnId, text]
+      responses:
+        '202':
+          description: 发送或追问成功
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  properties:
+                    turnId: {type: string}
+                    noteId: {type: string}
+                  required: [turnId, noteId]
+                - type: object
+                  properties:
+                    turnId: {type: string}
+                    runId: {type: string}
+                  required: [turnId, runId]
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
 components:
+  schemas:
+    PlatformShop:
+      type: object
+      required: [id, tenantId, name, code, status, initialAdminUserId, initialAdminName, timezone, currency, createdAt]
+      properties:
+        id: {type: string}
+        tenantId: {type: string}
+        name: {type: string}
+        code: {type: string}
+        status:
+          type: string
+          enum: [active]
+        initialAdminUserId: {type: string}
+        initialAdminName: {type: string}
+        timezone: {type: string}
+        currency: {type: string}
+        createdAt: {type: string, format: date-time}
+    SalesOverview:
+      type: object
+      required: [asOf, currentLabel, comparisonLabel, metrics, daily]
+      properties:
+        asOf: {type: string, format: date-time}
+        currentLabel: {type: string}
+        comparisonLabel: {type: string}
+        operations:
+          type: object
+          properties:
+            stockRisks: {type: integer, minimum: 0}
+            pendingOrders:
+              type: [integer, 'null']
+            roas:
+              type: [string, 'null']
+          required: [stockRisks, pendingOrders, roas]
+        daily:
+          type: object
+          required: [current, previous]
+          properties:
+            current:
+              type: array
+              items: {$ref: '#/components/schemas/SalesDay'}
+            previous:
+              type: array
+              items: {$ref: '#/components/schemas/SalesDay'}
+        metrics:
+          type: array
+          items: {$ref: '#/components/schemas/SalesMetric'}
+    SalesMetric:
+      type: object
+      required: [id, label, unit, current, previous]
+      properties:
+        id: {type: string}
+        label: {type: string}
+        unit:
+          type: string
+          enum: [CNY, percent]
+        current: {type: string}
+        previous: {type: string}
+    SalesDay:
+      type: object
+      required: [date, revenue, profit, gmv, gross]
+      properties:
+        date: {type: string, format: date}
+        revenue: {type: string}
+        profit: {type: string}
+        gmv: {type: string}
+        gross: {type: string}
+    Profile:
+      type: object
+      properties:
+        name: {type: string}
+        role:
+          type: string
+          enum: [platform, admin, operator, inventory, finance, ads]
+      required: [name, role]
+    Shop:
+      type: object
+      properties:
+        id: {type: string}
+        name: {type: string}
+        memberRole:
+          type: string
+          enum: [platform, admin, operator, inventory, finance, ads]
+        timezone: {type: string}
+        currency: {type: string}
+      required: [id, name]
+    Products:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status:
+          type: string
+          enum: [在售, 已下架, 草稿]
+        category: {type: string}
+        price:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        description: {type: string}
+        categoryName: {type: string}
+      required: [id, shopId, name, status, category, price, description]
+    ProductsInput:
+      type: object
+      properties:
+        name: {type: string}
+        category: {type: string}
+        price:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        status:
+          type: string
+          enum: [在售, 已下架, 草稿]
+        description: {type: string}
+      required: [name, category, price, status]
+    Skus:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status:
+          type: string
+          enum: [启用, 停用]
+        code: {type: string}
+        productId: {type: string}
+        price:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+      required: [id, shopId, name, status, code, productId, price]
+    SkusInput:
+      type: object
+      properties:
+        name: {type: string}
+        productId: {type: string}
+        code: {type: string}
+        price:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        status:
+          type: string
+          enum: [启用, 停用]
+      required: [name, productId, code, price, status]
+    Categories:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status:
+          type: string
+          enum: [启用, 停用]
+        description: {type: string}
+      required: [id, shopId, name, status, description]
+    CategoriesInput:
+      type: object
+      properties:
+        name: {type: string}
+        status:
+          type: string
+          enum: [启用, 停用]
+        description: {type: string}
+      required: [name, status]
+    Orders:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status:
+          type: string
+          enum: [待支付, 已支付, 已履约, 已取消]
+        skuId: {type: string}
+        customerId: {type: string}
+        quantity:
+          oneOf:
+          - {type: integer, minimum: 1}
+          - {type: string, pattern: '^[1-9][0-9]*$'}
+        amount:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        createdAt: {type: string}
+        refunded:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        refundedQuantity: {type: integer, minimum: 0}
+      required: [id, shopId, name, status, skuId, customerId, quantity, amount, createdAt, refunded]
+    OrdersInput:
+      type: object
+      properties:
+        skuId: {type: string}
+        customerId: {type: string}
+        quantity:
+          oneOf:
+          - {type: integer, minimum: 1}
+          - {type: string, pattern: '^[1-9][0-9]*$'}
+      required: [skuId, customerId, quantity]
+    Refunds:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status:
+          type: string
+          enum: [待验收, 已验收, 无需入库]
+        skuId: {type: string}
+        orderId: {type: string}
+        amount:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        quantity:
+          oneOf:
+          - {type: integer, minimum: 1}
+          - {type: string, pattern: '^[1-9][0-9]*$'}
+        description: {type: string}
+        createdAt: {type: string}
+      required: [id, shopId, name, status, skuId, orderId, amount, quantity, description, createdAt]
+    Inventory:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status:
+          type: string
+          enum: [缺货风险, 正常, 数据待补充]
+        skuId: {type: string}
+        warehouse: {type: string}
+        onHand: {type: integer, minimum: 0}
+        reserved: {type: integer, minimum: 0}
+        available: {type: integer, minimum: 0}
+        dailySales: {type: integer, minimum: 0}
+        leadDays: {type: integer, minimum: 0}
+      required: [id, shopId, name, status, skuId, warehouse, onHand, reserved, available, dailySales, leadDays]
+    Ledger:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status: {type: string}
+        inventoryId: {type: string}
+        orderId: {type: string}
+        delta:
+          oneOf:
+          - {type: number}
+          - {type: string, pattern: '^-?\d+(\.\d+)?$'}
+        createdAt: {type: string}
+      required: [id, shopId, name, status, inventoryId, orderId, delta, createdAt]
+    PurchaseTasks:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status:
+          type: string
+          enum: [待入库, 已入库]
+        skuId: {type: string}
+        quantity:
+          oneOf:
+          - {type: integer, minimum: 1}
+          - {type: string, pattern: '^[1-9][0-9]*$'}
+        approvalId: {type: string}
+        createdAt: {type: string}
+      required: [id, shopId, name, status, skuId, quantity, approvalId, createdAt]
+    Promotions:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status:
+          type: string
+          enum: [进行中, 未开始, 已结束]
+        discount:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        funding:
+          type: string
+          enum: [商家, 平台]
+        start: {type: string}
+        end: {type: string}
+      required: [id, shopId, name, status, discount, funding, start, end]
+    PromotionsInput:
+      type: object
+      properties:
+        name: {type: string}
+        funding:
+          type: string
+          enum: [商家, 平台]
+        discount:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        start: {type: string}
+        end: {type: string}
+        status:
+          type: string
+          enum: [进行中, 未开始, 已结束]
+      required: [name, funding, discount, start, end, status]
+    Ads:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status:
+          type: string
+          enum: [投放中, 暂停]
+        budget:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        spend:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        revenue:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        roas: {type: string}
+      required: [id, shopId, name, status, budget]
+    AdsInput:
+      type: object
+      properties:
+        name: {type: string}
+        status:
+          type: string
+          enum: [投放中, 暂停]
+      required: [name, status]
+    AdDays:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status: {type: string}
+        campaignId: {type: string}
+        date: {type: string}
+        spend:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        revenue:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        clicks: {type: integer, minimum: 0}
+        conversions: {type: integer, minimum: 0}
+      required: [id, shopId, name, status, campaignId, date, spend, revenue, clicks, conversions]
+    Customers:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status: {type: string}
+        contact: {type: string}
+        orders: {type: integer, minimum: 0}
+        amount:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        joinedAt: {type: string}
+      required: [id, shopId, name, status, contact, orders, amount, joinedAt]
+    Imports:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status: {type: string}
+        rows: {type: integer, minimum: 0}
+        createdAt: {type: string}
+      required: [id, shopId, name, status, rows, createdAt]
+    ImportsInput:
+      type: object
+      properties:
+        csv: {type: string}
+      required: [csv]
+    Members:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status:
+          type: string
+          enum: [已启用, 已停用]
+        contact: {type: string}
+        role: {type: string}
+      required: [id, shopId, name, status, contact, role]
+    MembersInput:
+      type: object
+      properties:
+        name: {type: string}
+        contact: {type: string}
+        role: {type: string}
+        status:
+          type: string
+          enum: [已启用, 已停用]
+      required: [name, contact, role, status]
+    Roles:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status: {type: string}
+        description: {type: string}
+      required: [id, shopId, name, status, description]
+    Audit:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status: {type: string}
+        actor: {type: string}
+        targetId: {type: string}
+        createdAt: {type: string}
+      required: [id, shopId, name, status, actor, targetId, createdAt]
+    Evaluations:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status: {type: string}
+        description: {type: string}
+        createdAt: {type: string}
+      required: [id, shopId, name, status, description, createdAt]
+    Inspections:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status:
+          type: string
+          enum: [已启用, 已停用]
+        threshold:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        description: {type: string}
+        lastRun: {type: string}
+        lastResult: {type: string}
+      required: [id, shopId, name, status, threshold, description]
+    InspectionsInput:
+      type: object
+      properties:
+        name: {type: string}
+        threshold:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        status:
+          type: string
+          enum: [已启用, 已停用]
+        description: {type: string}
+      required: [name, threshold, status]
+    Notices:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status:
+          type: string
+          enum: [未读, 已读]
+        description: {type: string}
+        createdAt: {type: string}
+      required: [id, shopId, name, status, description, createdAt]
+    Approvals:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status:
+          type: string
+          enum: [待审批, 已批准, 已拒绝, 已执行, 已过期, 待核对]
+        kind:
+          type: string
+          enum: [restock, budget]
+        targetId: {type: string}
+        before:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        after:
+          oneOf:
+          - {type: integer, minimum: 1}
+          - {type: string, pattern: '^[1-9][0-9]*$'}
+        description: {type: string}
+        expiresAt: {type: string}
+        createdAt: {type: string}
+        risk: {type: string}
+        proposerRole: {type: string}
+        reviewerRole: {type: string}
+        decidedAt: {type: string}
+        receiptId: {type: string}
+      required: [id, shopId, name, status, kind, targetId, before, after, description, expiresAt, createdAt]
+    ApprovalsInput:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [restock, budget]
+        targetId: {type: string}
+        after:
+          oneOf:
+          - {type: integer, minimum: 1}
+          - {type: string, pattern: '^[1-9][0-9]*$'}
+        description: {type: string}
+      required: [kind, targetId, after, description]
+    Receipts:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        name: {type: string}
+        status: {type: string}
+        kind:
+          type: string
+          enum: [restock, budget]
+        approvalId: {type: string}
+        targetId: {type: string}
+        before:
+          oneOf:
+          - {type: number, minimum: 0}
+          - {type: string, pattern: '^\d+(\.\d+)?$'}
+        after:
+          oneOf:
+          - {type: integer, minimum: 1}
+          - {type: string, pattern: '^[1-9][0-9]*$'}
+        createdAt: {type: string}
+      required: [id, shopId, name, status, kind, approvalId, targetId, before, after, createdAt]
+    RunEvent:
+      oneOf:
+      - type: object
+        properties:
+          runId: {type: string}
+          seq: {type: integer, minimum: 1}
+          occurredAt: {type: string, format: date-time}
+          type: {const: run.started}
+          payload:
+            type: object
+            properties:
+              title: {type: string}
+            required: [title]
+        required: [runId, seq, occurredAt, type, payload]
+      - type: object
+        properties:
+          runId: {type: string}
+          seq: {type: integer, minimum: 1}
+          occurredAt: {type: string, format: date-time}
+          type: {const: plan.updated}
+          payload:
+            type: object
+            properties:
+              revision: {type: integer, minimum: 1}
+              steps:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: {type: string}
+                    title: {type: string}
+                  required: [id, title]
+            required: [revision, steps]
+        required: [runId, seq, occurredAt, type, payload]
+      - type: object
+        properties:
+          runId: {type: string}
+          seq: {type: integer, minimum: 1}
+          occurredAt: {type: string, format: date-time}
+          type: {const: tool.started}
+          payload:
+            type: object
+            properties:
+              callId: {type: string}
+              tool: {type: string}
+            required: [callId, tool]
+        required: [runId, seq, occurredAt, type, payload]
+      - type: object
+        properties:
+          runId: {type: string}
+          seq: {type: integer, minimum: 1}
+          occurredAt: {type: string, format: date-time}
+          type: {const: tool.completed}
+          payload:
+            type: object
+            properties:
+              callId: {type: string}
+              tool: {type: string}
+              evidenceIds:
+                type: array
+                items: {type: string}
+            required: [callId, tool, evidenceIds]
+        required: [runId, seq, occurredAt, type, payload]
+      - type: object
+        properties:
+          runId: {type: string}
+          seq: {type: integer, minimum: 1}
+          occurredAt: {type: string, format: date-time}
+          type: {const: tool.failed}
+          payload:
+            type: object
+            properties:
+              callId: {type: string}
+              tool: {type: string}
+              code: {type: string}
+              retryable: {type: boolean}
+            required: [callId, tool, code, retryable]
+        required: [runId, seq, occurredAt, type, payload]
+      - type: object
+        properties:
+          runId: {type: string}
+          seq: {type: integer, minimum: 1}
+          occurredAt: {type: string, format: date-time}
+          type: {const: message.delta}
+          payload:
+            type: object
+            properties:
+              messageId: {type: string}
+              text: {type: string}
+            required: [messageId, text]
+        required: [runId, seq, occurredAt, type, payload]
+      - type: object
+        properties:
+          runId: {type: string}
+          seq: {type: integer, minimum: 1}
+          occurredAt: {type: string, format: date-time}
+          type: {const: approval.required}
+          payload:
+            type: object
+            properties:
+              approvalId: {type: string}
+              summary: {type: string}
+              expiresAt: {type: string}
+            required: [approvalId, summary, expiresAt]
+        required: [runId, seq, occurredAt, type, payload]
+      - type: object
+        properties:
+          runId: {type: string}
+          seq: {type: integer, minimum: 1}
+          occurredAt: {type: string, format: date-time}
+          type: {const: run.status}
+          payload:
+            type: object
+            properties:
+              status: {type: string}
+            required: [status]
+        required: [runId, seq, occurredAt, type, payload]
+      - type: object
+        properties:
+          runId: {type: string}
+          seq: {type: integer, minimum: 1}
+          occurredAt: {type: string, format: date-time}
+          type: {const: report.ready}
+          payload:
+            type: object
+            properties:
+              reportId: {type: string}
+            required: [reportId]
+        required: [runId, seq, occurredAt, type, payload]
+      - type: object
+        properties:
+          runId: {type: string}
+          seq: {type: integer, minimum: 1}
+          occurredAt: {type: string, format: date-time}
+          type: {const: run.finished}
+          payload:
+            type: object
+            properties:
+              status:
+                type: string
+                enum: [succeeded, failed, cancelled]
+            required: [status]
+        required: [runId, seq, occurredAt, type, payload]
+    Report:
+      type: object
+      properties:
+        id: {type: string}
+        title: {type: string}
+        headline: {type: string}
+        summary: {type: string}
+        generatedAt: {type: string, format: date-time}
+        asOf: {type: string, format: date-time}
+        evidence:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string}
+              title: {type: string}
+              summary: {type: string}
+              path: {type: string}
+            required: [id, title, summary, path]
+        limits:
+          type: array
+          items: {type: string}
+        recommendation: {type: string}
+        metricVersion: {type: string}
+      required: [id, title, headline, summary, generatedAt, asOf, evidence, limits, recommendation]
+    Run:
+      type: object
+      properties:
+        id: {type: string}
+        shopId: {type: string}
+        sessionId: {type: string}
+        title: {type: string}
+        scenario:
+          type: string
+          enum: [profit, inventory, ads, combined]
+        status:
+          type: string
+          enum: [运行中, 已完成, 已取消, 失败]
+        startedAt: {type: string, format: date-time}
+        question: {type: string}
+        target: {type: string}
+        period:
+          type: string
+          enum: [week, fortnight]
+        report: {$ref: '#/components/schemas/Report'}
+        error: {type: string}
+      required: [id, shopId, sessionId, title, scenario, status, startedAt, question, target, period]
+    Summary:
+      type: object
+      properties:
+        id: {type: string}
+        title: {type: string}
+        updatedAt: {type: string, format: date-time}
+        archived: {type: boolean}
+        running: {type: boolean}
+      required: [id, title, updatedAt]
+    LegacyReport:
+      type: object
+      properties:
+        asOf: {type: string, format: date-time}
+        metricVersion: {type: string}
+        contributionChange: {type: string}
+        effects:
+          type: array
+          items:
+            type: object
+            properties:
+              label: {type: string}
+              amount: {type: string}
+            required: [label, amount]
+        evidence:
+          type: array
+          items: {$ref: '#/components/schemas/SalesMetric'}
+      required: [asOf, metricVersion, contributionChange, effects, evidence]
   responses:
     ApiError:
       description: Structured request failure
@@ -298,67 +3246,93 @@ components:
             type: object
             required: [code, message, requestId, retryable]
             properties:
-              code: { type: string }
-              message: { type: string }
-              requestId: { type: string }
-              retryable: { type: boolean }
-  schemas:
-    PlatformShop:
-      type: object
-      required: [id, tenantId, name, code, status, initialAdminUserId, initialAdminName, timezone, currency, createdAt]
-      properties:
-        id: { type: string }
-        tenantId: { type: string }
-        name: { type: string }
-        code: { type: string }
-        status: { type: string, enum: [active] }
-        initialAdminUserId: { type: string }
-        initialAdminName: { type: string }
-        timezone: { type: string }
-        currency: { type: string }
-        createdAt: { type: string, format: date-time }
-    SalesOverview:
-      type: object
-      required: [asOf, currentLabel, comparisonLabel, metrics, daily]
-      properties:
-        asOf: { type: string, format: date-time }
-        currentLabel: { type: string }
-        comparisonLabel: { type: string }
-        operations:
-          type: object
-          properties:
-            stockRisks: { type: integer, minimum: 0 }
-            pendingOrders: { type: [integer, "null"] }
-            roas: { type: [string, "null"] }
-        daily:
-          type: object
-          required: [current, previous]
-          properties:
-            current:
-              type: array
-              items: { $ref: "#/components/schemas/SalesDay" }
-            previous:
-              type: array
-              items: { $ref: "#/components/schemas/SalesDay" }
-        metrics:
-          type: array
-          items:
-            $ref: "#/components/schemas/SalesMetric"
-    SalesMetric:
-      type: object
-      required: [id, label, unit, current, previous]
-      properties:
-        id: { type: string }
-        label: { type: string }
-        unit: { type: string, enum: [CNY, percent] }
-        current: { type: string }
-        previous: { type: string }
-    SalesDay:
-      type: object
-      required: [date, revenue, profit, gmv, gross]
-      properties:
-        date: { type: string, format: date }
-        revenue: { type: string }
-        profit: { type: string }
-        gmv: { type: string }
-        gross: { type: string }
+              code: {type: string}
+              message: {type: string}
+              requestId: {type: string}
+              retryable: {type: boolean}
+  parameters:
+    q:
+      name: q
+      in: query
+      required: false
+      schema: {type: string}
+    page:
+      name: page
+      in: query
+      required: false
+      schema: {type: integer, minimum: 1, default: 1}
+    pageSize:
+      name: pageSize
+      in: query
+      required: false
+      schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+    status:
+      name: status
+      in: query
+      required: false
+      schema: {type: string}
+    warehouse:
+      name: warehouse
+      in: query
+      required: false
+      schema: {type: string}
+    skuId:
+      name: skuId
+      in: query
+      required: false
+      schema: {type: string}
+    productId:
+      name: productId
+      in: query
+      required: false
+      schema: {type: string}
+    customerId:
+      name: customerId
+      in: query
+      required: false
+      schema: {type: string}
+    campaignId:
+      name: campaignId
+      in: query
+      required: false
+      schema: {type: string}
+    inventoryId:
+      name: inventoryId
+      in: query
+      required: false
+      schema: {type: string}
+    orderId:
+      name: orderId
+      in: query
+      required: false
+      schema: {type: string}
+    tenantId:
+      name: tenantId
+      in: path
+      required: true
+      schema: {type: string}
+    shopId:
+      name: shopId
+      in: path
+      required: true
+      schema: {type: string}
+    recordId:
+      name: recordId
+      in: path
+      required: true
+      schema: {type: string}
+    runId:
+      name: runId
+      in: path
+      required: true
+      schema: {type: string}
+    sessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema: {type: string}
+    reportId:
+      name: reportId
+      in: path
+      required: true
+      schema: {type: string}

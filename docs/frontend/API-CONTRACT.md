@@ -1,6 +1,6 @@
 # 前端 Mock 接口
 
-前端演示通过 MSW 拦截同源请求。协议骨架见 packages/contracts/openapi.yaml，事件负载的可辨识联合类型见 packages/contracts/events.ts。Java 与 Agent 在后续阶段接入。
+前端演示通过 MSW 拦截同源请求。当前 96 个操作见 [OpenAPI](../../packages/contracts/openapi.yaml)，[资源索引与动作](../api/README.md)和[事件恢复](../api/STREAMS.md)记录实际行为，事件负载的可辨识联合类型见 packages/contracts/events.ts。Java 与 Agent 在后续阶段接入。
 
 ## 店铺资源
 
@@ -23,11 +23,15 @@ GET /api/v1/shops/{shopId}/{resource} 返回 items、page、pageSize、total。�
 
 本节记录已运行的 v1 演示接口。改版设计见下方 [经营助手新版契约草案](#经营助手新版契约草案)。
 
+真实 Agent 服务的开发设计和联调顺序见 [经营智能助手开发方案](../agent/DEVELOPMENT-PLAN.md)。
+
 对话通过 GET /api/v1/agent/sessions?shopId=… 找回近期会话。发送消息使用 POST /api/v1/agent/sessions/{sessionId}/messages，在演示规则能匹配业务问题时返回 202 与 runId。普通问候或含糊输入返回 201 与 noteId，并可从同一路径的 GET 读取助手提示。会话按店铺隔离。支持按当前问题和上一轮调查判断场景及区间；任意自然语言推理由后续模型实现。
 
 创建 Session 提供 shopId。提交 Run 提供 shopId、scenario、question、period，可带 target。报告、运行快照与证据记录的范围由店铺限定。Mock 使用固定规则执行已选类型，文本保存为任务背景。SSE 使用顺序号作帧 ID，带 Last-Event-ID 时重放剩余事件。报告中包含结论、摘要、建议、限制、生成时间与各证据来源路径。
 
 ## 经营助手新版契约草案
+
+> 联调注意：当前 v2 列表为数组，搜索在前端完成。模拟回合响应为 turnId 配 noteId 或 runId。下表描述目标能力，只有 OpenAPI 明列的路径已模拟。message.completed 与 evidence.available 尚未加入共享联合。
 
 以下为正式契约的规划。当前前端已通过 MSW 实现 v2 会话列表、创建、更新、回合提交、运行快照与事件订阅，采用 `/api/v2/agent/shops/{shopId}` 前缀。会话历史读取、停止、重试、报告与审批暂用已有接口。游标分页、统一的正式回合响应以及完整错误契约待联调定稿。
 

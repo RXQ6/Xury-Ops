@@ -1,0 +1,75 @@
+.shell {
+  --rail-width:208px;
+  display:grid;
+  grid-template-columns:var(--rail-width) minmax(0,1fr);
+  min-height:100dvh;
+}
+.shell.compact { --rail-width:56px }
+.rail {
+  position:sticky; top:0; z-index:5; height:100dvh;
+  display:flex; flex-direction:column; background:var(--rail);
+  border-right:1px solid var(--border);
+}
+.brand,.brand-link,.rail-group a,.identity,.workspace-top,.store-switch,.quick-trigger,.module-tabs {display:flex;align-items:center}
+.brand {gap:10px;font-size:19px;letter-spacing:-.055em}
+.brand strong {font-weight:680}
+.brand-link {padding-inline:21px;min-height:62px}
+.rail nav {padding:10px 12px; overflow-y:auto;scrollbar-width:thin}
+.rail-group {margin-bottom:22px}
+.rail-group p {font-size:12px;color:var(--muted-foreground);margin:0 10px 7px}
+.rail-group a {
+  gap:11px;padding:0 11px;height:36px;border-radius:7px;margin-block:2px;
+  color:color-mix(in srgb,var(--foreground) 80%,var(--rail));font-size:14px;
+  transition:background-color .14s;
+}
+.rail-group svg {stroke-width:1.7;color:var(--muted-foreground)}
+.rail-group a:hover,.identity:hover {background:var(--muted)}
+.rail-group a[aria-current] {color:var(--emphasis);background:var(--accent);font-weight:600}
+.rail-group a[aria-current] svg {color:inherit;stroke-width:2}
+.identity {margin:auto 12px 12px;gap:10px;padding:10px;font-size:13px;font-weight:550;border-radius:8px}
+.identity b {display:grid;place-content:center;background:var(--accent);color:var(--emphasis);width:32px;height:32px;border-radius:50%}
+.identity span {flex:1}
+.identity small {display:block;font-size:11px;color:var(--muted-foreground);font-weight:400}
+.workspace-top {
+  height:52px;padding-inline:22px;gap:10px;font-size:13px;background:var(--card);
+  border-bottom:1px solid var(--border);
+}
+.workspace-top button,.workspace-top a {color:var(--muted-foreground)}
+.store-switch {position:relative;gap:7px;min-width:0}
+.store-switch select {
+  appearance:none;background:transparent;font-weight:600;
+  max-width:min(210px,32vw);padding:6px 18px 6px 0;text-overflow:ellipsis;
+}
+.store-switch option {background:var(--card)}
+.store-switch svg:last-child {position:absolute;right:0;pointer-events:none}
+.quick-trigger {gap:8px;height:31px;width:205px;padding:0 7px 0 10px;border:1px solid var(--border);border-radius:7px;background:var(--background);font-size:12px}
+.quick-trigger kbd {margin-left:auto;font:inherit;font-size:11px}
+.quick-trigger:hover {border-color:var(--muted-foreground)}
+.quick-dialog {width:min(500px,92vw);margin:14vh auto 0;background:var(--card);color:var(--foreground);border-radius:13px;box-shadow:0 20px 70px #12152b29}
+.quick-dialog::backdrop {background:#11152954}
+.page-content {max-width:1440px; margin:auto; padding:24px clamp(18px,2.1vw,36px) 40px;font-size:14px}
+.module-tabs {margin:0 0 20px;gap:22px;border-bottom:1px solid var(--border);overflow:auto;white-space:nowrap}
+.module-tabs a {font-size:13px;padding:0 1px 10px;border-bottom:2px solid transparent;color:var(--muted-foreground)}
+.module-tabs a.active {border-color:var(--foreground);font-weight:600;color:var(--foreground)}
+@media(min-width:768px){
+  .compact .rail-group p,.compact .brand strong,.compact .identity :is(span,svg) {display:none}
+  .compact .rail nav {padding-inline:8px}
+  .compact .rail-group {margin-bottom:12px}
+  .compact .rail-group + .rail-group {padding-top:10px;border-top:1px solid var(--border)}
+  .compact :is(.brand-link,.rail-group a,.identity) {padding-inline:0;justify-content:center}
+}
+@media(max-width:1023px) {
+  .quick-trigger {width:32px;border:0;background:transparent;justify-content:center;padding:0}
+  .quick-trigger :is(kbd,span) {display:none}
+  .workspace-top {gap:4px;padding-inline:10px}
+}
+@media(max-width:767px) {
+  .shell {display:block}
+  .rail {display:none;position:fixed;inset:52px auto 0 0;width:min(270px,85%);height:calc(100dvh - 52px)}
+  .menu-open .rail {display:flex}
+  .menu-shade {position:fixed;inset:52px 0 0;background:#10152150;z-index:4}
+  .page-content {padding:16px 12px 30px}
+  .module-tabs {gap:16px}
+  .workspace-top {gap:1px}
+  .store-switch {gap:4px}
+}

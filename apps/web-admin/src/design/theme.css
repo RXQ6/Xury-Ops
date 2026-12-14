@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./shell.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -20,32 +21,34 @@
 
 :root {
   color-scheme: light;
-  --background: #f5f6f8;
-  --foreground: #171b24;
+  --rail: #fff;
+  --background: #f7f8fa;
+  --foreground: #181a21;
   --card: #fff;
-  --muted: #f3f4f7;
-  --muted-foreground: #535c6d;
-  --border: #dce0e8;
-  --primary: #252948;
+  --muted: #f3f4f6;
+  --muted-foreground: #646b79;
+  --border: #e3e5ea;
+  --primary: #22242c;
   --primary-foreground: #fff;
-  --accent: #eceef8;
-  --emphasis: #4e57a9;
-  --positive: #17604e;
-  --negative: #9f372a;
-  --comparison: #64728e;
-  --trend: #5261c0;
+  --accent: #eeedff;
+  --emphasis: #504ac9;
+  --positive: #087955;
+  --negative: #c03c37;
+  --comparison: #929caf;
+  --trend: #5957da;
   --trend-fill: rgba(82, 97, 192, 0.12);
-  font-family: Inter, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
 }
 
 :root.dark {
   color-scheme: dark;
-  --background: #14151c;
+  --rail:#15161a;
+  --background: #101114;
   --foreground: #eff0f7;
-  --card: #1c1e28;
-  --muted: #242733;
+  --card: #191b20;
+  --muted: #23252b;
   --muted-foreground: #aeb4c7;
-  --border: #363a49;
+  --border: #30333b;
   --primary: #aeb8ff;
   --primary-foreground: #1c2142;
   --accent: #2b3151;
@@ -60,4 +63,21 @@
 body { margin: 0; background: var(--background); color: var(--foreground); }
 :focus-visible { outline: 2px solid var(--emphasis); outline-offset: 3px; }
 button:not(:disabled), select { cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:0.01ms !important;transition-duration: 0.01ms !important; } }
+
+body {font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,a,select,input {touch-action:manipulation}
+table th {letter-spacing:.01em}
+table tbody tr {transition:background-color .12s}
+dialog::backdrop {background:#0c122247}
+input::placeholder,textarea::placeholder {color:var(--muted-foreground)}
+
+.resource-states {display:flex;gap:20px;white-space:nowrap;overflow:auto;border-bottom:1px solid var(--border);padding-inline:16px}
+.resource-states button {font-size:13px;color:var(--muted-foreground);height:43px;border-bottom:2px solid transparent}
+.resource-states button[aria-pressed=true] {border-color:var(--emphasis);color:var(--emphasis);font-weight:600}
+.resource-panel th {font-weight:500}
+.resource-panel tr:focus-within {background:var(--muted)}
+.resource-panel input[type=text],.resource-panel input {max-width:100%}
+.resource-panel label {min-width:0}
+.resource-panel form {min-width:0}
+.resource-panel button:focus-visible,.module-tabs a:focus-visible {outline-offset:-2px}

@@ -1,5 +1,7 @@
 # 新增店铺 · 功能设计与接入方案
 
+[当前接口索引](../api/README.md) · [浏览器验收](../OPERATIONS.md) · [服务边界](../ARCHITECTURE.md)
+
 状态：前端与 MSW 已实现，Java 接入待后续实施。关联 PRD：BIZ-01、GOV-01。
 
 ## 1. 目标与权限

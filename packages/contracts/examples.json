@@ -1,0 +1,170 @@
+[
+  {
+    "operationId": "createPlatformShop",
+    "value": {
+      "name": "青禾西湖店",
+      "code": "west-01",
+      "initialAdminUserId": "admin"
+    },
+    "side": "request",
+    "invalid": false
+  },
+  {
+    "operationId": "createOrders",
+    "value": {
+      "skuId": "CF-006",
+      "customerId": "C-301",
+      "quantity": "2"
+    },
+    "side": "request",
+    "invalid": false
+  },
+  {
+    "operationId": "createOrders",
+    "value": {
+      "skuId": "CF-006",
+      "customerId": "C-301",
+      "quantity": 0
+    },
+    "side": "request",
+    "invalid": true
+  },
+  {
+    "operationId": "createOrders",
+    "value": {
+      "id": "SO-1",
+      "shopId": "flagship",
+      "name": "冷萃咖啡",
+      "skuId": "CF-006",
+      "customerId": "C-301",
+      "quantity": 2,
+      "amount": 138,
+      "refunded": 0,
+      "status": "待支付",
+      "createdAt": "2026-12-06"
+    },
+    "side": 201,
+    "invalid": false
+  },
+  {
+    "operationId": "refundOrders",
+    "value": {
+      "quantity": 1,
+      "description": "退货"
+    },
+    "side": "request",
+    "invalid": false
+  },
+  {
+    "operationId": "createApprovals",
+    "value": {
+      "kind": "restock",
+      "targetId": "INV-CF-006",
+      "after": 15,
+      "description": "覆盖不足"
+    },
+    "side": "request",
+    "invalid": false
+  },
+  {
+    "operationId": "executeApprovals",
+    "value": {
+      "id": "OP-01",
+      "shopId": "flagship",
+      "approvalId": "AP-014",
+      "kind": "restock",
+      "targetId": "PO-01",
+      "name": "补货",
+      "before": 0,
+      "after": 15,
+      "status": "模拟执行完成",
+      "createdAt": "2026-12-06"
+    },
+    "side": 200,
+    "invalid": false
+  },
+  {
+    "operationId": "submitTurn",
+    "value": {
+      "clientTurnId": "589d0754-db4f-4190-a467-d05f487a2fe7",
+      "text": "利润为什么下降？",
+      "context": {
+        "scenario": "profit",
+        "period": "week"
+      }
+    },
+    "side": "request",
+    "invalid": false
+  },
+  {
+    "operationId": "submitTurn",
+    "value": {
+      "turnId": "589d0754-db4f-4190-a467-d05f487a2fe7",
+      "runId": "r"
+    },
+    "side": 202,
+    "invalid": false
+  },
+  {
+    "operationId": "submitTurn",
+    "value": {
+      "turnId": "589d0754-db4f-4190-a467-d05f487a2fe7",
+      "noteId": "n",
+      "runId": "r"
+    },
+    "side": 202,
+    "invalid": true
+  },
+  {
+    "schema": "RunEvent",
+    "value": {
+      "runId": "r",
+      "seq": 8,
+      "type": "run.finished",
+      "occurredAt": "2026-12-06T00:00:00Z",
+      "payload": {
+        "status": "failed"
+      }
+    },
+    "invalid": false
+  },
+  {
+    "schema": "RunEvent",
+    "value": {
+      "runId": "r",
+      "seq": 8,
+      "type": "run.finished",
+      "occurredAt": "2026-12-06T00:00:00Z",
+      "payload": {
+        "status": "succeeded"
+      }
+    },
+    "invalid": false
+  },
+  {
+    "schema": "RunEvent",
+    "value": {
+      "runId": "r",
+      "seq": 8,
+      "type": "run.finished",
+      "occurredAt": "2026-12-06T00:00:00Z",
+      "payload": {
+        "status": "cancelled"
+      }
+    },
+    "invalid": false
+  },
+  {
+    "schema": "RunEvent",
+    "value": {
+      "runId": "r",
+      "seq": 8,
+      "type": "run.finished",
+      "occurredAt": "2026-12-06T00:00:00Z",
+      "payload": {
+        "status": "unknown"
+      }
+    },
+    "invalid": true
+  }
+]

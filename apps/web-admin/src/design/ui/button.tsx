@@ -4,11 +4,11 @@ import type { ComponentProps } from 'react';
 import { cn } from '../utils';
 
 const button = cva(
-  'inline-flex min-h-9 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex min-h-8 items-center justify-center gap-2 rounded-md px-3 text-[13px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
-        primary: 'bg-primary text-primary-foreground hover:bg-primary/85',
+        primary: 'shadow-xs bg-primary text-primary-foreground hover:bg-primary/85',
         outline: 'border border-border bg-card hover:bg-muted',
         ghost: 'hover:bg-muted',
       },

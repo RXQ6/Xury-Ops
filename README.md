@@ -1,5 +1,7 @@
 # Xury Ops
 
+**backend 分支已增加 [Java 交易服务](apps/commerce-server/README.md)**，见[验收记录](docs/backend/VERIFICATION.md)。下文仍为静态演示说明。
+
 Xury Ops 是面向电商运营团队的经营工作台。运营人员可以管理商品、订单、库存和营销活动，查看经营指标，并在「经营助手」里排查利润变化、库存风险和广告表现。助手在同一会话中展示调查进度、报告和可下钻的证据。
 
 当前分支提供可交互的前端演示。业务操作和调查使用 MSW 模拟接口，本地运行无需 API Key、Java 服务或数据库。

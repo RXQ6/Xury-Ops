@@ -3,3 +3,8 @@ dist/
 playwright-report/
 test-results/
 *.local
+target/
+.env
+.jqwik-database*
+.work/
+__pycache__/

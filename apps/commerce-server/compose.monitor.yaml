@@ -1,0 +1,19 @@
+services:
+  api:
+    environment:
+      MANAGEMENT_SERVER_PORT: "9091"
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,prometheus
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+  grafana:
+    image: grafana/grafana:12.3.3
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?set GRAFANA_PASSWORD}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    ports: ["127.0.0.1:13001:3000"]
+    volumes:
+      - ./deploy/datasource.yml:/etc/grafana/provisioning/datasources/xury.yml:ro
+      - ./deploy/dashboards.yml:/etc/grafana/provisioning/dashboards/xury.yml:ro
+      - ./deploy/dashboard.json:/opt/xury/dashboard.json:ro

@@ -1,0 +1,44 @@
+BEGIN
+SELECT 1000000
+CREATE INDEX
+ANALYZE
+                                                                  QUERY PLAN
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..306.12 rows=50 width=12) (actual time=0.057..0.774 rows=50.00 loops=1)
+   Buffers: local read=55
+   ->  Index Scan using deadline_all on deadline_bench  (cost=0.42..41624.32 rows=6808 width=12) (actual time=0.056..0.766 rows=50.00 loops=1)
+         Index Cond: (expires_at < '2026-01-10 00:00:00'::timestamp without time zone)
+         Filter: (status = 'PENDING_PAYMENT'::text)
+         Rows Removed by Filter: 4950
+         Index Searches: 1
+         Buffers: local read=55
+ Planning:
+   Buffers: shared hit=36, local read=1
+ Planning Time: 0.737 ms
+ Execution Time: 0.824 ms
+(12 rows)
+
+CREATE INDEX
+ANALYZE
+                                                                      QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.29..55.16 rows=50 width=12) (actual time=0.054..0.230 rows=50.00 loops=1)
+   Buffers: local read=35
+   ->  Index Only Scan using deadline_partial on deadline_bench  (cost=0.29..9217.12 rows=8398 width=12) (actual time=0.053..0.221 rows=50.00 loops=1)
+         Index Cond: (expires_at < '2026-01-10 00:00:00'::timestamp without time zone)
+         Heap Fetches: 50
+         Index Searches: 1
+         Buffers: local read=35
+ Planning:
+   Buffers: shared hit=13, local read=1
+ Planning Time: 0.380 ms
+ Execution Time: 0.269 ms
+(11 rows)
+
+     relname      |  bytes
+------------------+----------
+ deadline_all     | 31522816
+ deadline_partial |   335872
+(2 rows)
+
+ROLLBACK

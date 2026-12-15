@@ -1,0 +1,17 @@
+UNSAT negation: reserve
+UNSAT negation: cancel
+UNSAT negation: pay
+UNSAT negation: return
+UNSAT negation: import
+UNSAT negation: refund quantity cap
+UNSAT negation: rounded zero
+UNSAT negation: rounded whole
+UNSAT negation: rounded prefix bounds
+UNSAT negation: cumulative refund
+UNSAT negation: full refund
+UNSAT negation: payment excludes release
+UNSAT negation: settled order cannot repeat
+UNSAT negation: one winner per version
+UNSAT negation: one eligible writer commits
+SAT stale precheck permits two reservations: [quantity = 1, on_hand = 1, reserved = 0]
+SAT independently rounded thirds lose a cent: [units = 3, cents = 10000]

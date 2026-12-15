@@ -1,0 +1,137 @@
+package com.xury.ops;
+
+import static com.xury.ops.Problem.*;
+
+import java.math.*;
+import java.security.Principal;
+import java.time.LocalDate;
+import java.util.*;
+import org.springframework.transaction.annotation.*;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/v1/shops/{shop}/metrics")
+@Transactional(isolation = Isolation.REPEATABLE_READ)
+class Metrics {
+  private final Store db;
+  private final RiskMapper risks;
+
+  Metrics(Store db, RiskMapper risks) {
+    this.db = db;
+    this.risks = risks;
+  }
+
+  @GetMapping("/{metric}")
+  Object query(
+      Principal p,
+      @PathVariable String shop,
+      @PathVariable String metric,
+      @RequestParam(defaultValue = "week") String window,
+      @RequestParam(required = false) LocalDate asOf) {
+    String role = db.enter(shop, p);
+    var zone = db.scalar("select timezone from shop where id=?", shop);
+    int days =
+        switch (window) {
+          case "week" -> 7;
+          case "fortnight" -> 14;
+          default -> throw new Problem(422, "BAD_WINDOW");
+        };
+    var end = (asOf == null ? LocalDate.now(java.time.ZoneId.of(zone)) : asOf).plusDays(1);
+    var start = end.minusDays(days);
+    if (metric.equals("inventory-risk")) {
+      require(asOf == null && window.equals("week"), "LIVE_ONLY");
+      return risks.current();
+    }
+    if (metric.equals("ads")) {
+      allow(!role.equals("inventory"));
+      return db.one(
+          """
+          select sum(spend) spend,sum(revenue) attributed_revenue,
+          round(sum(revenue)/nullif(sum(spend),0),6) roas,
+          round(sum(clicks)/nullif(sum(impressions),0),6) ctr,
+          round(sum(conversions)/nullif(sum(clicks),0),6) cvr,count(*) samples
+          from ad_days where business_date>=? and business_date<?
+          """,
+          start,
+          end);
+    }
+    if (!metric.equals("sales")) throw missing();
+    allow(Browse.financial(role) || role.equals("operator"));
+    var daily =
+        db.all(
+            """
+            with facts as (
+                select moment::date as d,sum(gmv) gmv,sum(revenue) revenue,sum(cost) cost,
+                    bool_or(cost is null) missing,sum(spend) spend,sum(expense) expense
+                from operating_facts where moment>=?::date and moment<?::date group by 1
+            )
+            select day::date as date,coalesce(gmv,0) gmv,coalesce(revenue,0) revenue,
+                case when not coalesce(missing,false) then coalesce(cost,0) end cost,
+                coalesce(spend,0) spend, coalesce(expense,0) expense
+            from generate_series(?::timestamp,?::timestamp-interval '1 day',interval '1 day') as day
+            left join facts on d=day::date order by day
+            """,
+            start.minusDays(days),
+            end,
+            start.minusDays(days),
+            end);
+    boolean financial = Browse.financial(role);
+    var previous = period(daily.subList(0, days), financial);
+    var current = period(daily.subList(days, days * 2), financial);
+    return Map.of(
+        "asOf",
+        end.minusDays(1).toString(),
+        "timezone",
+        zone,
+        "currency",
+        "CNY",
+        "metricVersion",
+        "1",
+        "current",
+        current,
+        "previous",
+        previous,
+        "daily",
+        daily,
+        "operations",
+        db.one("select count(*) filter(where status='PENDING_PAYMENT') as pending from orders"));
+  }
+
+  static Row period(List<Row> rows, boolean financial) {
+    var total = new Row();
+    for (String field : List.of("gmv", "revenue", "cost", "spend", "expense")) {
+      var sum = BigDecimal.ZERO;
+      for (Row row : rows) {
+        if (row.get(field) == null) {
+          sum = null;
+          break;
+        }
+        sum = sum.add(row.decimal(field));
+      }
+      total.put(field, sum == null ? null : sum.toPlainString());
+    }
+    rows.forEach(row -> profit(row, financial));
+    profit(total, financial);
+    return total;
+  }
+
+  private static void profit(Row r, boolean financial) {
+    if (!financial) r.put("cost", null);
+    if (r.get("cost") == null) {
+      r.put("profit", null);
+      r.put("margin", null);
+      r.put("reason", financial ? "MISSING_COST" : "RESTRICTED");
+      return;
+    }
+    var revenue = r.decimal("revenue");
+    var profit =
+        revenue
+            .subtract(r.decimal("cost"))
+            .subtract(r.decimal("spend"))
+            .subtract(r.decimal("expense"));
+    r.put("profit", profit.toPlainString());
+    var ratio = Money.ratio(profit, revenue);
+    r.put("margin", ratio == null ? null : ratio.toPlainString());
+    if (ratio == null) r.put("reason", "NONPOSITIVE_REVENUE");
+  }
+}

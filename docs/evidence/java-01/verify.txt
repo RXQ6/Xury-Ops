@@ -1,0 +1,20 @@
+2026-12-15T16:14:13.813+08:00  INFO [requestId=] 35540 --- [xury-commerce] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 6 migrations to schema "public", now at version v6 (execution time 00:00.573s)
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 21.52 s -- in com.xury.ops.CommerceITTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in com.xury.ops.ServerTest
+checks = 4                    | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 45                   | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.999 s -- in com.xury.ops.InvariantTest
+checks = 1                    | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.195 s -- in com.xury.ops.TradePropertiesTest
+[INFO] Tests run: 19, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  40.762 s
+[INFO] Finished at: 2026-12-15T16:14:29+08:00

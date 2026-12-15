@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: Xury
+    type: file
+    options:
+      path: /opt/xury

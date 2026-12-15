@@ -1,0 +1,43 @@
+name: xury-commerce
+services:
+  db:
+    image: postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
+    command: [postgres, -c, shared_preload_libraries=pg_stat_statements]
+    environment:
+      POSTGRES_DB: xury_commerce
+      POSTGRES_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD}
+      XURY_PASSWORD: ${XURY_PASSWORD:?set XURY_PASSWORD}
+      XURY_OWNER_PASSWORD: ${XURY_OWNER_PASSWORD:?set XURY_OWNER_PASSWORD}
+    volumes:
+      - commerce-data:/var/lib/postgresql
+      - ./deploy/roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
+      - ./deploy/demo.sql:/opt/demo.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d xury_commerce"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  cache:
+    image: redis:7-alpine@sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2
+    command: ["redis-server","--maxmemory","64mb","--maxmemory-policy","noeviction"]
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:${XURY_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_started
+    environment:
+      XURY_BIND: 0.0.0.0
+      XURY_USER: xury_app
+      XURY_PASSWORD: ${XURY_PASSWORD}
+      XURY_OWNER: xury_owner
+      XURY_OWNER_PASSWORD: ${XURY_OWNER_PASSWORD}
+      XURY_URL: jdbc:postgresql://db:5432/xury_commerce
+      XURY_REDIS: "true"
+      SPRING_DATA_REDIS_HOST: cache
+      XURY_BROKER: ${XURY_BROKER:-}
+volumes:
+  commerce-data:

@@ -4,7 +4,9 @@
 
 [打开在线演示](https://rxq6.github.io/Xury-Ops/) · [前端开发指南](apps/web-admin/README.md) · [产品需求](AI-Native-Ecommerce-PRD.md) · [接口手册](docs/api/README.md) · [验收记录](docs/frontend/DELIVERY.md)
 
-> 当前 `fronted` 分支提供可交互的前端演示。业务请求和经营助手由 MSW 在浏览器内模拟，无需 API Key、Java 服务或数据库。请使用演示数据，避免输入真实客户信息。
+> `npm run dev:live` 打开独立的 [Java 联调工作区](apps/web-admin/LIVE.md)，使用真实会话和 PostgreSQL 数据。
+
+> 默认 `npm run dev` 和在线演示提供可交互的前端演示。业务请求和经营助手由 MSW 在浏览器内模拟，无需 API Key、Java 服务或数据库。请使用演示数据，避免输入真实客户信息。
 
 [![青禾旗舰店经营概览，包含五项指标、利润趋势、经营洞察和逐日明细](docs/frontend/screenshots/overview-light.png)](https://rxq6.github.io/Xury-Ops/#/shops/flagship/overview)
 

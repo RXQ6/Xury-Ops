@@ -4,3 +4,5 @@ playwright-report/
 test-results/
 *.local
 dist-baseline/
+dist-live/
+apps/web-admin/*.log

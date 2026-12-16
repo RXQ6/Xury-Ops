@@ -45,7 +45,10 @@ test('status filter submits only on commit and resets',async({page})=>{
   await page.goto('/shops/flagship/settings/members');
   const picker=page.getByRole('combobox',{name:'按状态筛选'});
   await picker.press('ArrowDown');
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await expect(page.getByRole('option',{name:'全部状态'})).toBeFocused();
   await page.keyboard.press('End');
+  await expect(page.getByRole('option',{name:'已停用'})).toBeFocused();
   await expect(page).not.toHaveURL(/status=/);
   await page.keyboard.press('Enter');
   await expect(picker).toContainText('已停用');

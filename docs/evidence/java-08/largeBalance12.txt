@@ -1,0 +1,9 @@
+status   | count
+-----------+-------
+ CANCELLED |  1112
+(1 row)
+
+ on_hand | reserved | available | ledger_on_hand | ledger_reserved | pending
+---------+----------+-----------+----------------+-----------------+---------
+   10020 |    10000 |        20 |          10020 |           10000 |   10000
+(1 row)

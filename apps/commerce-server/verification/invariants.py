@@ -119,3 +119,30 @@ s=Solver()
 s.add(old==1, last==10, claims==1, old==0+claims)
 assert s.check()==sat
 print("SAT resetting a lease token permits stale acknowledgement:",s.model())
+
+# JAVA-06. Commits after the refresh snapshot keep independent dirty tickets.
+base, delta, later, tickets = Ints("base captured_delta late_delta late_tickets")
+valid = And(tickets >= 0, Or(tickets > 0, later == 0))
+truth = base + delta + later
+cached = base + delta
+prove("ticket fallback preserves signed financial totals", valid,
+      If(tickets > 0, truth, cached) == truth)
+s = Solver()
+s.add(valid, tickets == 1, later == -1, cached != truth)
+assert s.check() == sat
+print("SAT clearing tickets after aggregation loses a concurrent adjustment:", s.model())
+
+# JAVA-08. Any instant belongs to exactly one of the three disjoint pieces
+# iff it lies in the original closed rolling window. Units are arbitrary integers.
+lo, hi, first_full, last_full, tick, units = Ints("lo hi first_full last_full tick units")
+partition = And(lo < first_full, first_full <= last_full, last_full <= hi)
+pieces = (If(And(tick >= lo, tick < first_full), units, 0)
+          + If(And(tick >= first_full, tick < last_full), units, 0)
+          + If(And(tick >= last_full, tick <= hi), units, 0))
+prove("hour buckets plus exact edges count each contribution once", partition,
+      pieces == If(And(tick >= lo, tick <= hi), units, 0))
+prior, shard, inserted, removed = Ints("prior_total old_shard inserted removed")
+prove("shard deltas preserve order count",
+      And(prior >= shard, shard >= 0, inserted >= 0, removed >= 0, removed <= shard),
+      And(prior-shard+(shard+inserted-removed) == prior+inserted-removed,
+          prior+inserted-removed >= 0))

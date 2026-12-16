@@ -22,9 +22,9 @@ class Directory {
   @GetMapping("/shops")
   List<Row> shops(Principal p) {
     return db.all(
-        "select s.*,m.role from shop s join shop_member m on m.shop_id=s.id join tenant_member t on"
-            + " t.tenant_id=m.tenant_id and t.user_id=m.user_id where not t.platform and"
-            + " m.user_id=? and m.active order by s.id",
+        "select s.*,m.role,m.can_approve from shop s join shop_member m on m.shop_id=s.id join"
+            + " tenant_member t on t.tenant_id=m.tenant_id and t.user_id=m.user_id where not"
+            + " t.platform and m.user_id=? and m.active order by s.id",
         db.actor(p));
   }
 

@@ -1,0 +1,25 @@
+2026-12-16T16:28:35.060+08:00  INFO [requestId=] 52936 --- [xury-commerce] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 12 migrations to schema "public", now at version v12 (execution time 00:00.705s)
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 30.14 s -- in com.xury.ops.CommerceITTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in com.xury.ops.ServerTest
+checks = 100                  | # of not rejected calls
+checks = 200                  | # of not rejected calls
+checks = 10                   | # of not rejected calls
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.476 s -- in com.xury.ops.AccessTest
+checks = 4                    | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 45                   | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.341 s -- in com.xury.ops.InvariantTest
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.096 s -- in com.xury.ops.PlanningTest
+checks = 1                    | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.101 s -- in com.xury.ops.TradePropertiesTest
+[INFO] Tests run: 35, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

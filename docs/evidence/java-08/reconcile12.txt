@@ -1,0 +1,23 @@
+BEGIN
+SET
+ set_config |              set_config
+------------+--------------------------------------
+ demo       | 01a27de4-3756-794c-a6ce-3c8fe3620994
+(1 row)
+
+ orders  | exact_count
+---------+-------------
+ 1001533 |           1
+(1 row)
+
+ exact_risk
+------------
+          1
+(1 row)
+
+ exact_inventory
+-----------------
+               1
+(1 row)
+
+ROLLBACK

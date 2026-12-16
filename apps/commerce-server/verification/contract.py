@@ -99,7 +99,11 @@ def add(op,method,path):
     result=ref("Record")
     if path.endswith("/session"):
         result=obj({"user":string,"csrf":string},"user csrf")
-    elif op in ("listPlatformTenants","listEligibleTenantMembers","listPlatformShops","listAuthorizedShops","inventoryRisk"):
+    elif op=="listAuthorizedShops":
+        result={"type":"array","items":obj(
+            {**{k:string for k in "id name code timezone currency".split()},**member_fields},
+            "id name code timezone currency role canApprove")}
+    elif op in ("listPlatformTenants","listEligibleTenantMembers","listPlatformShops","inventoryRisk"):
         result={"type":"array","items":{"type":"object"}}
     elif op.startswith("list"):
         result=ref("Page")

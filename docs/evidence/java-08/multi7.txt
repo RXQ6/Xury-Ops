@@ -1,0 +1,6 @@
+PASS session, shop, catalog, customer, import, payment, stock, profit 01a27dfd-733d-79f5-a754-890419537908
+PASS shared session and first payment on secondary
+PENDING 01a27dfd-733d-79f5-a754-890419537908
+ Container xury-java07-fault-api-1  Stopping
+ Container xury-java07-fault-api-1  Stopped
+PASS existing session paid after primary stopped 01a27dfd-733d-79f5-a754-890419537908

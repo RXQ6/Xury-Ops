@@ -401,6 +401,7 @@ class CommerceITTest {
         "{\"role\":\"ads\",\"active\":true,\"canApprove\":true,\"version\":2}",
         "grant",
         200);
+    assertApprovalFlag(user, s, true);
     user.send("POST", vote, body, "vote", 200);
     var own = user.send("POST", s + "approvals", budget, "own", 201);
     user.send(
@@ -415,9 +416,21 @@ class CommerceITTest {
         "{\"role\":\"ads\",\"active\":true,\"version\":3,\"canApprove\":false}",
         "revoke",
         200);
+    assertApprovalFlag(user, s, false);
     user.send("POST", vote, body, "vote", 403);
     admin.send("PATCH", member, "{\"role\":\"ads\",\"active\":false,\"version\":4}", "stop", 200);
     user.send("GET", s + "ads", "", "", 404);
+  }
+
+  private void assertApprovalFlag(Browser user, String path, boolean expected) {
+    for (var shop : user.get("/shops")) {
+      if (path.equals("/shops/" + shop.get("id").asString() + "/")) {
+        assertThat(shop.has("canApprove")).isTrue();
+        assertThat(shop.get("canApprove").asBoolean()).isEqualTo(expected);
+        return;
+      }
+    }
+    fail("Missing membership");
   }
 
   @Test
@@ -482,6 +495,43 @@ class CommerceITTest {
     assertThat(results).contains(received);
     assertThat(u.get(s + "inventory").at("/items/0/available").asInt()).isOne();
     assertLedger();
+    verifyReturnDays(s);
+  }
+
+  private void verifyReturnDays(String path) {
+    var store = app.getBean(Store.class);
+    var tx = app.getBean(org.springframework.transaction.support.TransactionTemplate.class);
+    tx.executeWithoutResult(
+        status -> {
+          store.scope("t", path.split("/")[2], "admin");
+          // Shanghai midnight separates sale, refund and receipt into three business days.
+          store.run("update orders set paid_at='2026-12-01 15:59:59+00'");
+          store.run(
+              "update refunds set created_at='2026-12-01 16:00:00+00', received_at='2026-12-02"
+                  + " 16:00:00+00'");
+          store.scalar("select refresh_sales()");
+          assertThat(store.scalar("select count(*) from sales_day")).isEqualTo("3");
+          assertThat(store.one("select * from sales_day where d='2026-12-01'").decimal("cost"))
+              .isEqualByComparingTo("6");
+          assertThat(store.one("select * from sales_day where d='2026-12-02'").decimal("revenue"))
+              .isEqualByComparingTo("-20");
+          assertThat(store.one("select * from sales_day where d='2026-12-03'").decimal("cost"))
+              .isEqualByComparingTo("-6");
+          store.run("update order_item set cost=null");
+          store.scalar("select refresh_sales()");
+          assertThat(store.scalar("select count(*) from sales_day where cost is null"))
+              .isEqualTo("2");
+          store.run("update order_item set cost=7");
+          store.run("update orders set paid_at='2026-11-30 15:59:59+00'");
+          store.scalar("select refresh_sales()");
+          assertThat(store.scalar("select count(*) from sales_day where d='2026-12-01'"))
+              .isEqualTo("0");
+          assertThat(store.one("select * from sales_day where d='2026-11-30'").decimal("cost"))
+              .isEqualByComparingTo("7");
+          assertThat(store.one("select * from sales_day where d='2026-12-03'").decimal("cost"))
+              .isEqualByComparingTo("-7");
+          status.setRollbackOnly();
+        });
   }
 
   @Test
@@ -841,6 +891,19 @@ class CommerceITTest {
     assertThat(sales.at("/comparison/endExclusive").asString()).isEqualTo("2026-11-29");
     assertThat(sales.path("integrity").asString()).isEqualTo("COMPLETE");
     String version = sales.path("dataVersion").asString();
+    Runnable refresh =
+        () ->
+            tx.executeWithoutResult(
+                status -> {
+                  store.scope("t", shop, "admin");
+                  store.scalar("select refresh_sales()");
+                  assertThat(store.scalar("select count(*) from sales_dirty")).isEqualTo("0");
+                  assertThat(store.scalar("select count(*) from sales_day")).isEqualTo("2");
+                });
+    refresh.run();
+    refresh.run();
+    assertThat(u.get(s + "metrics/sales?asOf=2026-12-05").path("daily"))
+        .isEqualTo(sales.path("daily"));
     assertThat(version).isNotBlank();
     assertThat(u.get(s + "metrics/sales?asOf=2026-12-05").path("dataVersion").asString())
         .isEqualTo(version);
@@ -853,6 +916,128 @@ class CommerceITTest {
     assertThat(revised.path("dataVersion").asString()).isNotEqualTo(version);
     assertThat(new java.math.BigDecimal(revised.at("/current/profit").asString()))
         .isEqualByComparingTo("14990");
+    tx.executeWithoutResult(
+        status -> {
+          store.scope("t", shop, "admin");
+          store.scalar("select refresh_sales()");
+          status.setRollbackOnly();
+        });
+    assertThat(u.get(s + "metrics/sales?asOf=2026-12-05").path("daily"))
+        .isEqualTo(revised.path("daily"));
+    refresh.run();
+    assertThat(u.get(s + "metrics/sales?asOf=2026-12-05").path("dataVersion"))
+        .isEqualTo(revised.path("dataVersion"));
+    tx.executeWithoutResult(
+        status -> {
+          store.scope("t", "unrelated", "admin");
+          assertThat(store.scalar("select count(*) from sales_day")).isEqualTo("0");
+        });
+  }
+
+  @Test
+  void concurrentSalesCorrection() throws Exception {
+    var shop = fixture("daily-race", "operator").path().split("/")[2];
+    var store = app.getBean(Store.class);
+    var tx = app.getBean(org.springframework.transaction.support.TransactionTemplate.class);
+    Runnable scope = () -> store.scope("t", shop, "admin");
+    String insert = "insert into operating_cost(business_date,amount) values('2026-12-05',?)";
+    tx.executeWithoutResult(
+        status -> {
+          scope.run();
+          store.run(insert, 10);
+          store.scalar("select refresh_sales()");
+          java.util.concurrent.CompletableFuture.runAsync(
+                  () ->
+                      tx.executeWithoutResult(
+                          other -> {
+                            scope.run();
+                            assertThat(store.scalar("select refresh_sales()")).isEqualTo("f");
+                            store.run(insert, 5);
+                          }))
+              .orTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+              .join();
+          assertThat(store.scalar("select count(*) from sales_dirty")).isEqualTo("1");
+        });
+    String path = "/shops/" + shop + "/metrics/sales?asOf=2026-12-05";
+    var live = manager.get(path);
+    assertThat(new java.math.BigDecimal(live.at("/current/profit").asString()))
+        .isEqualByComparingTo("-15");
+    tx.executeWithoutResult(
+        status -> {
+          scope.run();
+          store.scalar("select refresh_sales()");
+        });
+    assertThat(manager.get(path).path("daily")).isEqualTo(live.path("daily"));
+    tx.executeWithoutResult(
+        status -> {
+          scope.run();
+          var random = new Random(106);
+          for (int i = 0; i < 40; i++) {
+            store.run(
+                "insert into operating_cost(business_date,amount) values(date '2026-12-01'+?,?)",
+                random.nextInt(14),
+                random.nextInt(1000) + 1);
+            store.scalar("select refresh_sales()");
+            assertThat(
+                    store.scalar(
+                        """
+                        with expected as (select * from sales_truth('-infinity','infinity')),
+                        actual as (select d,gmv,revenue,cost,spend,expense from sales_day)
+                        select count(*) from ((table actual except table expected) union all
+                        (table expected except table actual)) diff
+                        """))
+                .as("correction %s", i)
+                .isEqualTo("0");
+          }
+        });
+  }
+
+  @Test
+  void hourlyRiskMatchesExactWindow() {
+    var f = fixture("risk-window", "operator");
+    var order =
+        manager
+            .send("POST", f.path() + "orders", f.buy(4), "risk-window", 201)
+            .get("id")
+            .asString();
+    manager.post(f.path() + "orders/" + order + "/actions/pay", "version", 1);
+    var store = app.getBean(Store.class);
+    var tx = app.getBean(org.springframework.transaction.support.TransactionTemplate.class);
+    tx.executeWithoutResult(
+        status -> {
+          store.scope("t", f.path().split("/")[2], "admin");
+          assertThat(store.scalar("select sum(n) from order_counts")).isEqualTo("1");
+          for (int seconds : new int[] {0, 1, 3601, 1209599, 1209600, 1209601, -1, 86400}) {
+            store.run(
+                "update orders set paid_at=now()-?*interval '1 second' where id=?", seconds, order);
+            for (int refunded : new int[] {0, 2, 4}) {
+              store.run("update order_item set refunded=? where order_id=?", refunded, order);
+              String expected =
+                  store.scalar(
+                      "select coalesce(sum(quantity-refunded),0) from order_item i join orders o on"
+                          + " o.id=i.order_id where paid_at between now()-interval '14 days' and"
+                          + " now()");
+              assertThat(
+                      store.scalar(
+                          "select coalesce(sum(units),0) from risk_tick where paid_at between"
+                              + " now()-interval '14 days' and now()"))
+                  .isEqualTo(expected);
+              assertThat(store.scalar("select units from inventory_risk"))
+                  .as("seconds %d refund %d", seconds, refunded)
+                  .isEqualTo(expected);
+            }
+          }
+          status.setRollbackOnly();
+        });
+    tx.executeWithoutResult(
+        status -> {
+          store.scope("t", f.path().split("/")[2], "admin");
+          assertThat(store.scalar("select units from inventory_risk")).isEqualTo("4");
+          store.scope("t", "another", "admin");
+          assertThat(store.scalar("select count(*) from risk_tick")).isEqualTo("0");
+          assertThat(store.scalar("select count(*) from risk_hour")).isEqualTo("0");
+          assertThat(store.scalar("select count(*) from order_counts")).isEqualTo("0");
+        });
   }
 
   @Test

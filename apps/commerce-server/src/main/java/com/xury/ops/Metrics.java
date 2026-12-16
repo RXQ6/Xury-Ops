@@ -66,20 +66,23 @@ class Metrics {
           start,
           end);
     }
+    // The dirty check and the result use the same REPEATABLE READ snapshot.
+    boolean dirty =
+        Boolean.TRUE.equals(
+            db.jdbc().queryForObject("select exists(select from sales_dirty)", Boolean.class));
+    String facts =
+        dirty ? "select * from sales_truth(?,?)" : "select * from sales_day where d>=? and d<?";
     var daily =
         db.all(
             """
-            with facts as (
-                select moment::date as d,sum(gmv) gmv,sum(revenue) revenue,sum(cost) cost,
-                    bool_or(cost is null) missing,sum(spend) spend,sum(expense) expense
-                from operating_facts where moment>=?::date and moment<?::date group by 1
-            )
+            with facts as (%s)
             select day::date as date,coalesce(gmv,0) gmv,coalesce(revenue,0) revenue,
-                case when not coalesce(missing,false) then coalesce(cost,0) end cost,
+                case when d is null then 0 else cost end cost,
                 coalesce(spend,0) spend, coalesce(expense,0) expense
             from generate_series(?::timestamp,?::timestamp-interval '1 day',interval '1 day') as day
             left join facts on d=day::date order by day
-            """,
+            """
+                .formatted(facts),
             start.minusDays(days),
             end,
             start.minusDays(days),

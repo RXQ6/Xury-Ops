@@ -1,0 +1,25 @@
+ version | success
+---------+---------
+ 9       | t
+ 10      | t
+(2 rows)
+
+ trigger_name | trigger_state | times_triggered
+--------------+---------------+-----------------
+ sales-days   | WAITING       |               4
+(1 row)
+
+ pending_tickets
+-----------------
+               0
+(1 row)
+
+ daily_rows
+------------
+          3
+(1 row)
+
+ shops
+-------
+     3
+(1 row)

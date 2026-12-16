@@ -1,0 +1,3 @@
+migration|orders|paid_total|counter|tick_units|hour_units|on_hand|ledger|consumed|notices
+source 12|4|56.55|4|13|13|47|47|4|4
+restore 12|4|56.55|4|13|13|47|47|4|4

@@ -4,9 +4,15 @@
 
 Xury Ops 为多店铺电商运营团队提供交易、库存和经营分析服务。通过 `backend` 分支可以在本地开店、创建商品、导入库存、下单和模拟支付，再用同一笔交易核对库存与利润。
 
-[运行手册](apps/commerce-server/README.md) · [OpenAPI 3.1 契约](packages/contracts/commerce.openapi.yaml) · [验收报告](docs/backend/VERIFICATION.md) · [测试证据](docs/evidence/java-05)
+[运行手册](apps/commerce-server/README.md) · [OpenAPI 3.1 契约](packages/contracts/commerce.openapi.yaml) · [验收报告](docs/backend/VERIFICATION.md) · [测试证据](docs/evidence/java-06)
 
-**当前阶段为后端联调。** 支付、退款和广告预算操作均在系统内模拟。[前端静态演示](https://rxq6.github.io/Xury-Ops/) 使用浏览器模拟数据，独立维护在 [fronted 分支](https://github.com/RXQ6/Xury-Ops/tree/fronted)。真实页面联调与 Agent 服务尚未接入。
+**当前阶段为后端联调。** 支付、退款和广告预算操作均在系统内模拟。[前端静态演示](https://rxq6.github.io/Xury-Ops/) 使用浏览器模拟数据，独立维护在 [fronted 分支](https://github.com/RXQ6/Xury-Ops/tree/fronted)。本地 fronted 分支已增加独立的真实联调工作区，未接入 Agent 服务。
+
+## 真实页面与最新验收
+
+本地开发版需要 backend 和 fronted 两份工作区。启动下方 Java 服务并初始化演示账号后，在 fronted 的 `apps/web-admin` 执行 `npm ci`、`npm run dev:live`，浏览器访问 http://127.0.0.1:4293/ 。只有平台账号可开店，店长负责经营。接口默认指向本机 8080。操作会写入 PostgreSQL。
+
+[JAVA-07](docs/specs/JAVA-07.md) 已通过真实 Chromium 交易和委托审批测试。[JAVA-08](docs/specs/JAVA-08.md) 引入 V11、V12 数据库迁移。升级前备份并预留维护窗口。百万档 k6 混合读取 P95 为 18.65 ms，写入 P95 为 20.35 ms。测试负载、失败记录及适用范围见[验收报告](docs/backend/VERIFICATION.md)。
 
 ## 快速开始
 
@@ -79,7 +85,9 @@ docker compose exec -T -e XURY_DEMO_PASSWORD db psql -v ON_ERROR_STOP=1 -U postg
 
 ## 验证结果与限制
 
-下表记录 JAVA-05 的本地测试结果。可在 [GitHub Actions](https://github.com/RXQ6/Xury-Ops/actions/runs/49706135720) 查看对应代码提交的远程验证。
+[JAVA-06](docs/specs/JAVA-06.md) 已在本地完成 PostgreSQL 持久化销售日报。每分钟按店刷新，有待处理变更时回到实时流水。新增验证见[验收报告](docs/backend/VERIFICATION.md)。
+
+下表保留 JAVA-05 的本地测试结果。可在 [GitHub Actions](https://github.com/RXQ6/Xury-Ops/actions/runs/49706135720) 查看对应代码提交的远程验证。
 
 | 检查 | 结果 |
 |---|---|
@@ -89,7 +97,7 @@ docker compose exec -T -e XURY_DEMO_PASSWORD db psql -v ON_ERROR_STOP=1 -U postg
 | [小型演示库混合压测](docs/evidence/java-05/mixedFinal.txt) | 20 个虚拟用户，30 秒共 6,617 个请求，零失败。读 P95 22.96 ms，写 P95 14.55 ms |
 | [百万订单 SQL 实验](docs/evidence/java-05/million05.txt) | 待支付计数单次耗时从 401.164 ms 降至 27.664 ms，近 14 天销售查询仍需约 2.12 秒 |
 
-百万档实验使用 100 万笔订单和 100 万条明细，测量数据库查询。上表的 HTTP 压测使用小型演示库。线上查询仍按交易事实计算，持久化日汇总、多实例恢复和生产部署尚待验证。
+百万档实验使用 100 万笔订单和 100 万条明细，测量数据库查询。上表的 HTTP 压测使用小型演示库。JAVA-06 在新一轮百万档实验中，原始流水查询耗时 5,206.906 ms，检查待处理变更耗时 134.033 ms，日报查询耗时 0.274 ms。[完整 SQL 记录](docs/evidence/java-06/scale06.txt)包含重建开销。持续写入下的命中率、多实例恢复和生产部署仍待验证。
 
 ## 继续开发
 

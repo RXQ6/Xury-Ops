@@ -1,0 +1,115 @@
+BEGIN
+SET
+ set_config |              set_config
+------------+--------------------------------------
+ demo       | 01a27de4-3756-794c-a6ce-3c8fe3620994
+(1 row)
+
+                                                                                            QUERY PLAN
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Hash Right Join  (cost=302545.22..302550.77 rows=1 width=122) (actual rows=1.00 loops=1)
+   Hash Cond: (risk_hour.inventory_id = i.id)
+   Buffers: shared hit=10397 read=35431, temp read=12912 written=12912
+   CTE bounds
+     ->  Result  (cost=0.00..0.03 rows=1 width=24) (actual rows=1.00 loops=1)
+   ->  HashAggregate  (cost=302537.01..302540.01 rows=200 width=40) (actual rows=1.00 loops=1)
+         Group Key: risk_hour.inventory_id
+         Batches: 1  Memory Usage: 40kB
+         Buffers: shared hit=10395 read=35431, temp read=12912 written=12912
+         ->  Append  (cost=4.40..300332.62 rows=440878 width=40) (actual rows=10013.00 loops=1)
+               Buffers: shared hit=10395 read=35431, temp read=12912 written=12912
+               ->  Nested Loop  (cost=4.40..7.82 rows=10 width=45) (actual rows=13.00 loops=1)
+                     Buffers: shared hit=5
+                     ->  CTE Scan on bounds  (cost=0.00..0.02 rows=1 width=16) (actual rows=1.00 loops=1)
+                           Storage: Memory  Maximum Storage: 17kB
+                     ->  Bitmap Heap Scan on risk_hour  (cost=4.40..7.70 rows=10 width=53) (actual rows=13.00 loops=1)
+                           Recheck Cond: ((shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)) AND (bucket >= bounds.first_full) AND (bucket < bounds.last_full))
+                           Filter: (tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text))
+                           Heap Blocks: exact=3
+                           Buffers: shared hit=5
+                           ->  Bitmap Index Scan on risk_hour_pkey  (cost=0.00..4.40 rows=10 width=0) (actual rows=13.00 loops=1)
+                                 Index Cond: ((shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)) AND (bucket >= bounds.first_full) AND (bucket < bounds.last_full))
+                                 Index Searches: 1
+                                 Buffers: shared hit=2
+               ->  Subquery Scan on "*SELECT* 2"  (cost=2166.43..134279.40 rows=111137 width=45) (actual rows=0.00 loops=1)
+                     Buffers: shared hit=3
+                     ->  Nested Loop  (cost=2166.43..132890.19 rows=111137 width=41) (actual rows=0.00 loops=1)
+                           Buffers: shared hit=3
+                           ->  Nested Loop  (cost=2165.87..37292.77 rows=111172 width=51) (actual rows=0.00 loops=1)
+                                 Buffers: shared hit=3
+                                 ->  CTE Scan on bounds bounds_1  (cost=0.00..0.02 rows=1 width=16) (actual rows=1.00 loops=1)
+                                       Storage: Memory  Maximum Storage: 17kB
+                                 ->  Bitmap Heap Scan on orders o  (cost=2165.87..36181.03 rows=111172 width=59) (actual rows=0.00 loops=1)
+                                       Recheck Cond: ((shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)) AND (paid_at >= bounds_1.lo) AND (paid_at < bounds_1.first_full))
+                                       Filter: (tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text))
+                                       Buffers: shared hit=3
+                                       ->  Bitmap Index Scan on payment_days  (cost=0.00..2138.08 rows=111172 width=0) (actual rows=0.00 loops=1)
+                                             Index Cond: ((shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)) AND (paid_at >= bounds_1.lo) AND (paid_at < bounds_1.first_full))
+                                             Index Searches: 1
+                                             Buffers: shared hit=3
+                           ->  Index Scan using order_lines on order_item i_1  (cost=0.56..0.85 rows=1 width=96) (never executed)
+                                 Index Cond: ((shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)) AND (order_id = o.id))
+                                 Filter: (tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text))
+                                 Index Searches: 0
+               ->  Subquery Scan on "*SELECT* 3"  (cost=58460.91..163841.01 rows=329731 width=45) (actual rows=10000.00 loops=1)
+                     Buffers: shared hit=10387 read=35431, temp read=12912 written=12912
+                     ->  Hash Join  (cost=58460.91..159719.37 rows=329731 width=41) (actual rows=10000.00 loops=1)
+                           Hash Cond: (i_2.order_id = o_1.id)
+                           Buffers: shared hit=10387 read=35431, temp read=12912 written=12912
+                           ->  Seq Scan on order_item i_2  (cost=0.00..60866.05 rows=1000230 width=96) (actual rows=1000421.00 loops=1)
+                                 Filter: ((tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text)) AND (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)))
+                                 Rows Removed by Filter: 2109
+                                 Buffers: shared hit=375 read=35431
+                           ->  Hash  (cost=51115.95..51115.95 rows=329837 width=51) (actual rows=10000.00 loops=1)
+                                 Buckets: 131072  Batches: 8  Memory Usage: 1125kB
+                                 Buffers: shared hit=10012, temp written=74
+                                 ->  Nested Loop  (cost=6417.85..51115.95 rows=329837 width=51) (actual rows=10000.00 loops=1)
+                                       Buffers: shared hit=10012
+                                       ->  CTE Scan on bounds bounds_2  (cost=0.00..0.02 rows=1 width=8) (actual rows=1.00 loops=1)
+                                             Storage: Memory  Maximum Storage: 17kB
+                                       ->  Bitmap Heap Scan on orders o_1  (cost=6417.85..47817.56 rows=329837 width=59) (actual rows=10000.00 loops=1)
+                                             Recheck Cond: ((shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)) AND (paid_at >= bounds_2.last_full) AND (paid_at <= now()))
+                                             Filter: (tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text))
+                                             Heap Blocks: exact=10000
+                                             Buffers: shared hit=10012
+                                             ->  Bitmap Index Scan on payment_days  (cost=0.00..6335.40 rows=329837 width=0) (actual rows=10000.00 loops=1)
+                                                   Index Cond: ((shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)) AND (paid_at >= bounds_2.last_full) AND (paid_at <= now()))
+                                                   Index Searches: 1
+                                                   Buffers: shared hit=12
+   ->  Hash  (cost=8.17..8.17 rows=1 width=82) (actual rows=1.00 loops=1)
+         Buckets: 1024  Batches: 1  Memory Usage: 9kB
+         Buffers: shared hit=2
+         ->  Bitmap Heap Scan on inventory i  (cost=4.15..8.17 rows=1 width=82) (actual rows=1.00 loops=1)
+               Recheck Cond: (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text))
+               Filter: (tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text))
+               Heap Blocks: exact=1
+               Buffers: shared hit=2
+               ->  Bitmap Index Scan on inventory_shop_id_sku_id_warehouse_id_key  (cost=0.00..4.15 rows=1 width=0) (actual rows=1.00 loops=1)
+                     Index Cond: (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text))
+                     Index Searches: 1
+                     Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=724 read=14
+ Planning Time: 8.557 ms
+ JIT:
+   Functions: 67
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+ Execution Time: 983.313 ms
+(88 rows)
+
+                                                                              QUERY PLAN
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..3.23 rows=20 width=229) (actual rows=20.00 loops=1)
+   Buffers: shared hit=25
+   ->  Index Scan Backward using orders_pkey on orders  (cost=0.42..140442.92 rows=1000550 width=229) (actual rows=20.00 loops=1)
+         Filter: ((tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text)) AND (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)))
+         Rows Removed by Filter: 2
+         Index Searches: 1
+         Buffers: shared hit=25
+ Planning:
+   Buffers: shared hit=35
+ Planning Time: 0.366 ms
+ Execution Time: 0.117 ms
+(11 rows)
+
+ROLLBACK

@@ -1,0 +1,80 @@
+BEGIN
+SET
+SET
+ set_config |              set_config
+------------+--------------------------------------
+ demo       | 01a27daa-b0ed-7a38-94eb-49f6da20bc52
+(1 row)
+
+ has_paid_orders
+-----------------
+               1
+(1 row)
+
+Timing is on.
+CREATE VIEW
+Time: 14.333 ms
+CREATE VIEW
+Time: 4.555 ms
+ refresh_sales
+---------------
+ f
+(1 row)
+
+Time: 5.059 ms
+ initial_match
+---------------
+             1
+(1 row)
+
+Time: 28.719 ms
+SAVEPOINT
+Time: 0.198 ms
+INSERT 0 1
+Time: 4.206 ms
+ late_change_detected
+----------------------
+                    1
+(1 row)
+
+Time: 7.136 ms
+ refreshed
+-----------
+         1
+(1 row)
+
+Time: 12.191 ms
+ rebuilt_match
+---------------
+             1
+(1 row)
+
+Time: 6.771 ms
+ROLLBACK
+Time: 0.311 ms
+ rollback_match
+----------------
+              1
+(1 row)
+
+Time: 7.459 ms
+RESET
+Time: 0.222 ms
+UPDATE 1
+Time: 2.925 ms
+SET
+Time: 0.214 ms
+ timezone_refreshed
+--------------------
+                  1
+(1 row)
+
+Time: 5.852 ms
+ timezone_match
+----------------
+              1
+(1 row)
+
+Time: 8.517 ms
+ROLLBACK
+Time: 0.328 ms

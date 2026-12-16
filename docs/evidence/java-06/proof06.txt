@@ -1,0 +1,30 @@
+UNSAT negation: reserve
+UNSAT negation: cancel
+UNSAT negation: pay
+UNSAT negation: return
+UNSAT negation: import
+UNSAT negation: refund quantity cap
+UNSAT negation: rounded zero
+UNSAT negation: rounded whole
+UNSAT negation: rounded prefix bounds
+UNSAT negation: cumulative refund
+UNSAT negation: full refund
+UNSAT negation: payment excludes release
+UNSAT negation: settled order cannot repeat
+UNSAT negation: one winner per version
+UNSAT negation: one eligible writer commits
+UNSAT negation: two serialized removals preserve a manager
+UNSAT negation: two receipts cannot restore twice
+UNSAT negation: no new self decision
+UNSAT negation: revocation blocks replay and fresh decisions
+SAT two removals using stale admin counts: [admins = 2]
+SAT stale precheck permits two reservations: [quantity = 1, on_hand = 1, reserved = 0]
+SAT independently rounded thirds lose a cent: [cents = 10000, units = 3]
+UNSAT negation: replenishment covers demand
+UNSAT negation: minimal whole replenishment
+UNSAT negation: delivery never double counted
+UNSAT negation: merged quantity remains valid
+UNSAT negation: recovery fences every stale acknowledgement
+SAT resetting a lease token permits stale acknowledgement: [old_token = 1, subsequent_claims = 1, last_token = 10]
+UNSAT negation: ticket fallback preserves signed financial totals
+SAT clearing tickets after aggregation loses a concurrent adjustment: [late_delta = -1, late_tickets = 1]

@@ -12,7 +12,7 @@
 
 全局账号停启与凭据更新保留在数据库管理端。变更 active 或 password_hash 会清除已有 JDBC 会话。停用全局账号前，先为其独自管理的每家店铺增加有效管理员。店铺成员停用只影响该店铺。
 
-## JAVA-03 至 JAVA-05
+## JAVA-03 至 JAVA-06
 
 V8 为已有 SKU 记录一条迁移时点的价格基线。V9 保留支付事件的原有租约序号，另计尝试次数。进入已有数据库前先备份。在服务目录执行下文命令。全部路径使用 `/api/v1/shops/{shopId}` 前缀。
 
@@ -92,7 +92,21 @@ Get-Content verification/rollup.sql | docker compose exec -T db psql -X -v "shop
 Get-Content verification/scale.sql | docker compose exec -T db psql -X -v n=1000 -U postgres -d xury_commerce
 ```
 
-scale.sql 接受 1000、10000、100000、1000000。使用真实表与约束，装载后用应用角色和默认计划器查询。事务回滚保留业务数据，但 WAL、文件占用和统计信息会受到影响。百万档应独占测试库，并预留足够磁盘和时间。该脚本只建订单、订单行等查询样本，不模拟所有支付消息与流水。rollup.sql 通过临时表验证迟到费用补录及按日重建，在线查询仍读取事实视图。
+scale.sql 接受 1000、10000、100000、1000000。使用真实表与约束，装载后用应用角色和默认计划器查询。事务回滚保留业务数据，但 WAL、文件占用和统计信息会受到影响。百万档应独占测试库，并预留足够磁盘和时间。该脚本只建订单、订单行等查询样本，不模拟所有支付消息与流水。rollup.sql 在独立事务内验证演示店铺的迟到补录、回滚和时区修改，最终撤销测试数据。scale.sql 使用 V10 持久化日报，逐日对比全量事实，并验证迟到费用会触发重新计算。
+
+## 销售日报运维
+
+V10 安装事实变更触发器，为已有店铺登记首次全量重建。Quartz 的 `update-sales` 每分钟按店铺独立提交。后续重算从最早至最晚受影响日期的连续区间。任何一笔未处理变更都会让该店销售请求回到实时流水，接口保持同一事务快照。待付款数量始终实时查询。
+
+用只读运维账号或数据库管理员在隔离库检查积压和作业状态。应用角色需在相应租户和店铺作用域内查询。
+
+```sql
+select shop_id,count(*) as tickets from sales_dirty group by shop_id order by tickets desc;
+select trigger_name,trigger_state, to_timestamp(next_fire_time/1000.0)
+from qrtz_triggers where trigger_name='sales-days';
+```
+
+持续积压时先检查 Quartz、数据库超时和 `Sales refresh failed` 日志。失败会回滚该店事务，后续周期自动重试。不要直接清空标记或截断事实表。批量恢复或绕过触发器的导入须在恢复流量前为相关店铺写入全量重建标记，确认与事实对账一致。
 
 ## 数据边界
 
@@ -100,3 +114,17 @@ scale.sql 接受 1000、10000、100000、1000000。使用真实表与约束，�
 - 目录查询按成员关系授权。店铺事务使用事务局部上下文及 PostgreSQL 行级安全。不要将连接复用自动视为身份继承。Quartz 每轮每店最多关闭 50 单，下一轮继续。当前无自动扩容。
 - 通用查询由显式资源清单分发。MyBatis-Plus Starter 下的 Mapper 负责库存风险查询，大部分事务使用 Spring JDBC 参数化 SQL。版本迁移见 src/main/resources/db/migration 及 Java Flyway V4。升级 Quartz 前需验证其附带的 PostgreSQL DDL 与 V4 的兼容性。
 - 这里只针对隔离开发环境。尚未获得生产上线验收。
+
+## V11 / V12 与百万档验证
+
+V11 新增 32 个分片的订单计数与库存销量小时表，V12 回填精确付款时间表。两次升级都对订单和明细加写入互斥锁，先备份并安排维护窗口。导入历史数据时需保留触发器，不要修改订单归属或直接编辑汇总表。需要回退时在隔离库恢复升级前备份并验证一致性。生产在线迁移仍需另行演练。
+
+`verification/scale.sql` 默认回滚。仅在独立一次性 Compose 库中可通过 `-v persist_http_fixture=1` 提交样本，用于运行上文的 mixed.js。该模式会写入整套数据。脚本生成的订单时间集中，库存以导入和逐单预占建立期初余额。使用新的测试库和足够磁盘空间，禁止对业务库执行。
+
+```powershell
+Get-Content verification/scale.sql | docker compose exec -T db psql -X -v n=1000000 -v persist_http_fixture=1 -U postgres -d xury_commerce
+# 将最后一行 HTTP_FIXTURE 后的店铺 ID 赋给 XURY_TEST_SHOP，运行 mixed.js，再复核原始数据
+Get-Content verification/reconcile.sql | docker compose exec -T db psql -X -v "shop=$env:XURY_TEST_SHOP" -U postgres -d xury_commerce
+```
+
+`verification/failover.py` 专用于 xury-java07-fault 本地测试项目。先用 compose.yaml 和 compose.events.yaml 启动含消息投递的双应用实例并初始化演示账户、主题和消费组。设置 COMPOSE_PROJECT_NAME、XURY_PORT、XURY_SECONDARY_PORT 和 XURY_DEMO_PASSWORD。第二实例须独立于主 api 服务，例如使用 docker compose run --no-deps 启动。脚本会停止主 api 服务，以已有登录会话在第二实例完成支付并核对通知。

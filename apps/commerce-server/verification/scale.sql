@@ -1,6 +1,7 @@
 \set ON_ERROR_STOP on
 -- Run only against a disposable migrated database with the demo tenant.
--- Rollback preserves business rows, but ANALYZE, WAL and allocated space persist.
+-- Opt in ONLY on a disposable demo database with -v persist_http_fixture=1.
+-- Default rollback preserves business rows, but ANALYZE, WAL and allocated space persist.
 begin;
 set local statement_timeout='300s';
 set local lock_timeout='5s';
@@ -13,11 +14,11 @@ insert into categories(name) values ('Test') returning id as cat \gset
 insert into products(category,name) values (:'cat','Test') returning id as prod \gset
 insert into skus(name,product_id,code,price,cost) values ('Test',:'prod','TEST',5,2) returning id as sku \gset
 insert into inventory(warehouse_id,sku_id,on_hand,reserved) values (:'wh',:'sku',:n/100+20,:n/100) returning id as stock \gset
-insert into customers(id,name) select 'client-'||g,'Test' from generate_series(0,999) g;
+insert into customers(id,name) select scoped_shop()||'-client-'||g,'Test' from generate_series(0,999) g;
 \timing on
 select format($batch$
 insert into orders(id,customer_id,created_at,status,paid_at,expires_at,original_amount,payable_amount,discount_amount,merchant_discount)
-select 'test-'||lpad(g::text,8,'0'),'client-'||(g%%1000),
+select scoped_shop()||'-order-'||lpad(g::text,8,'0'),scoped_shop()||'-client-'||(g%%1000),
   moment,case when pending then 'PENDING_PAYMENT' else 'PAID' end,
   case when not pending then moment end,moment+interval '30 minutes',5,5,0,0
 from (select g,g%%100=0 pending, now()-case when g%%100=0 then 0 else g%%90 end * interval '1 day' moment
@@ -29,10 +30,27 @@ analyze orders;
 set local enable_seqscan=off;
 select format($batch$
 insert into order_item(order_id,sku_id,inventory_id,name,code,quantity,price,cost,amount)
-select 'test-'||lpad(g::text,8,'0'),%L,%L,'Test','TEST',1,5,2,5 from generate_series(%s,%s) g;
+select scoped_shop()||'-order-'||lpad(g::text,8,'0'),%L,%L,'Test','TEST',1,5,2,5 from generate_series(%s,%s) g;
 $batch$,:'sku',:'stock',lo,least(lo+49999,:n)) from generate_series(1,:n,50000) lo \gexec
 set local enable_seqscan=default;
 analyze order_item;
+\if :{?persist_http_fixture}
+\if :persist_http_fixture
+-- Historical sample is synthetic. Establish an opening balance before exercising live writes.
+insert into shop_member(tenant_id,shop_id,user_id,role) values ('demo',:'sid','admin','admin');
+insert into ledger(inventory_id,source_id,kind,on_hand_delta,reserved_delta)
+values (:'stock',:'sid','IMPORT',:n/100+20,0);
+insert into ledger(inventory_id,order_id,source_id,kind,on_hand_delta,reserved_delta)
+select :'stock',id,id,'RESERVE',0,1 from orders where shop_id=:'sid' and status='PENDING_PAYMENT';
+update orders set expires_at=now()+interval '7 days' where shop_id=:'sid' and status='PENDING_PAYMENT';
+set local role xury_app;
+select 1 / refresh_sales()::int refreshed;
+select 1 / (sum(revenue)=:n*0.99*5 and sum(cost)=:n*0.99*2)::int correct_profit from sales_day;
+commit;
+\echo HTTP_FIXTURE :sid
+\quit
+\endif
+\endif
 set local role xury_app;
 -- Make incorrect sums fail the run instead of silently timing a wrong query.
 select 1 / (sum(revenue)=:n*0.99*5 and sum(cost)=:n*0.99*2)::int correct_profit from operating_facts;
@@ -46,12 +64,22 @@ explain (analyze,buffers,timing off) select count(*) from orders where status='P
 \echo recent_sales
 explain (analyze,buffers,timing off) select moment::date,sum(revenue),sum(cost) from operating_facts
 where moment >= (now() at time zone 'Asia/Shanghai')::date-13 group by 1;
--- Compare a transaction-local daily aggregate and late adjustment on the same fixture.
-create temporary view daily_truth as
-  select moment::date d,sum(gmv) gmv,sum(revenue) revenue,
-    case when bool_or(cost is null) then null else sum(cost) end cost,
-    sum(spend) spend, sum(expense) expense from operating_facts group by 1;
-create temporary table day_trial on commit drop as select * from daily_truth;
-select 1 / (sum(revenue)=:n*0.99*5 and sum(cost)=:n*0.99*2)::int correct_rollup from day_trial;
-explain (analyze,buffers,timing off) select d,revenue,cost from day_trial where d >= (now() at time zone 'Asia/Shanghai')::date-13;
+-- Time the actual persistent path, including ticket consumption and an exact comparison.
+\echo refresh_sales
+select 1 / refresh_sales()::int refreshed;
+select 1 / (not exists(select from sales_dirty))::int clean;
+create temporary view daily_truth as select * from sales_truth('-infinity','infinity');
+create temporary view difference as
+  with actual as (select d,gmv,revenue,cost,spend,expense from sales_day)
+  (table actual except table daily_truth) union all (table daily_truth except table actual);
+select 1 / (not exists(select from difference))::int all_days_match;
+\echo cached_sales
+explain (analyze,buffers,timing off) select exists(select from sales_dirty);
+explain (analyze,buffers,timing off) select d,sum(revenue),sum(cost) from sales_day
+where d >= (now() at time zone 'Asia/Shanghai')::date-13 group by 1;
+insert into operating_cost(business_date,amount) values ((now() at time zone 'Asia/Shanghai')::date-7,10);
+select 1 / (exists(select from sales_dirty) and exists(select from difference))::int stale_detected;
+\echo late_correction
+select 1 / refresh_sales()::int refreshed;
+select 1 / (not exists(select from difference))::int correction_matches;
 rollback;

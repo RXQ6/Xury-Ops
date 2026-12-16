@@ -1,0 +1,65 @@
+BEGIN
+INSERT 0 1
+ set_config |              set_config
+------------+--------------------------------------
+ demo       | 01a27db3-090a-7858-9861-68c058bb4259
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1000
+Timing is on.
+INSERT 0 1000
+Time: 156.513 ms
+Time: 2.209 ms
+ANALYZE
+Time: 896.260 ms
+SET
+Time: 0.199 ms
+INSERT 0 1000
+Time: 366.717 ms
+Time: 0.359 ms
+SET
+Time: 0.234 ms
+ANALYZE
+Time: 1238.738 ms (00:01.239)
+INSERT 0 1
+Time: 0.641 ms
+ set_config |              set_config
+------------+--------------------------------------
+ demo       | 01a27db3-13c2-7a03-a58a-5731c40ced4c
+(1 row)
+
+Time: 0.284 ms
+INSERT 0 1
+Time: 0.577 ms
+INSERT 0 1
+Time: 0.593 ms
+INSERT 0 1
+Time: 0.850 ms
+INSERT 0 1
+Time: 0.983 ms
+INSERT 0 1
+Time: 0.996 ms
+INSERT 0 1000
+Time: 70.129 ms
+Timing is on.
+INSERT 0 1000
+Time: 172.588 ms
+Time: 0.427 ms
+ANALYZE
+Time: 106.633 ms
+SET
+Time: 0.249 ms
+INSERT 0 1000
+Time: 295.147 ms
+Time: 0.426 ms
+SET
+Time: 0.224 ms
+ANALYZE
+Time: 350.122 ms
+ROLLBACK
+Time: 0.558 ms

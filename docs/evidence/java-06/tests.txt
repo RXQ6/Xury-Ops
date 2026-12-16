@@ -1,0 +1,65 @@
+red06
+[INFO] Building commerce-server 0.1.0
+Caused by: org.postgresql.util.PSQLException: ERROR: function refresh_sales() does not exist
+[INFO] BUILD FAILURE
+green06
+[INFO] Building commerce-server 0.1.0
+2026-12-16T14:58:15.684+08:00  INFO [requestId=] 5812 --- [xury-commerce] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 10 migrations to schema "public", now at version v10 (execution time 00:01.023s)
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 26.92 s -- in com.xury.ops.CommerceITTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+verify06
+[INFO] Building commerce-server 0.1.0
+2026-12-16T15:01:33.656+08:00  INFO [requestId=] 53932 --- [xury-commerce] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 10 migrations to schema "public", now at version v10 (execution time 00:00.946s)
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 39.10 s -- in com.xury.ops.CommerceITTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.xury.ops.ServerTest
+checks = 100                  | # of not rejected calls
+checks = 200                  | # of not rejected calls
+checks = 10                   | # of not rejected calls
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.515 s -- in com.xury.ops.AccessTest
+checks = 4                    | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 45                   | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.713 s -- in com.xury.ops.InvariantTest
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.091 s -- in com.xury.ops.PlanningTest
+checks = 1                    | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.098 s -- in com.xury.ops.TradePropertiesTest
+[INFO] Tests run: 34, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Building jar: D:\Ai-Native-Full-agent\xury-ops-backend\apps\commerce-server\target\commerce-server-0.1.0.jar
+[INFO] BUILD SUCCESS
+ret06
+[INFO] Building commerce-server 0.1.0
+2026-12-16T15:06:38.534+08:00  INFO [requestId=] 15180 --- [xury-commerce] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 10 migrations to schema "public", now at version v10 (execution time 00:01.063s)
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 44.19 s -- in com.xury.ops.CommerceITTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in com.xury.ops.ServerTest
+checks = 100                  | # of not rejected calls
+checks = 200                  | # of not rejected calls
+checks = 10                   | # of not rejected calls
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.576 s -- in com.xury.ops.AccessTest
+checks = 4                    | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 45                   | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.378 s -- in com.xury.ops.InvariantTest
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.118 s -- in com.xury.ops.PlanningTest
+checks = 1                    | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.128 s -- in com.xury.ops.TradePropertiesTest
+[INFO] Tests run: 34, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

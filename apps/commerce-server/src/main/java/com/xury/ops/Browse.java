@@ -205,7 +205,10 @@ class Browse {
       }
       args.add(value);
     }
-    long total = db.jdbc().queryForObject("select count(*)" + sql, Long.class, args.toArray());
+    long total =
+        t.equals("orders") && args.isEmpty()
+            ? db.jdbc().queryForObject("select coalesce(sum(n),0) from order_counts", Long.class)
+            : db.jdbc().queryForObject("select count(*)" + sql, Long.class, args.toArray());
     args.add(size);
     args.add(((long) page - 1) * size);
     var items = db.all("select *" + sql + " order by id desc limit ? offset ?", args.toArray());

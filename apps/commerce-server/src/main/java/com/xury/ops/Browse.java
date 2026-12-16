@@ -40,14 +40,50 @@ class Browse {
           "roles",
           "inspections");
 
-  static boolean financial(String role) {
-    return role.equals("admin") || role.equals("finance");
-  }
+  private static final String RETURNS =
+      """
+      (select f.id,f.version,f.status,f.quantity,f.saleable,f.received_at,l.sku_id,i.warehouse_id
+       from refunds f join order_item l on l.id=f.item_id join inventory i on i.id=l.inventory_id)
+      """;
 
-  static Row mask(String role, Row row) {
-    if (!financial(role)) row.remove("cost");
+  static Row mask(Access access, Row row) {
+    if (!access.financial()) row.remove("cost");
     if (row.get("contact") != null) row.put("contact", "***");
     return row;
+  }
+
+  @GetMapping("/skus/{id}/prices")
+  Object prices(
+      Principal p,
+      @PathVariable String shop,
+      @PathVariable String id,
+      @RequestParam(defaultValue = "1") int page,
+      @RequestParam(defaultValue = "20") int pageSize) {
+    var access = db.enter(shop, p);
+    allow(access.reads("skus"));
+    require(page > 0 && pageSize > 0 && pageSize <= 100, "BAD_PAGE");
+    db.scalar("select id from skus where id=?", id);
+    String columns =
+        access.financial()
+            ? "version,price,cost,recorded_at,source"
+            : "version,price,recorded_at,source";
+    var history =
+        db.all(
+            "select "
+                + columns
+                + " from sku_prices where sku_id=? order by version desc limit ? offset ?",
+            id,
+            pageSize,
+            ((long) page - 1) * pageSize);
+    return Map.of(
+        "items",
+        history,
+        "page",
+        page,
+        "pageSize",
+        pageSize,
+        "total",
+        db.one("select count(*) n from sku_prices where sku_id=?", id).get("n"));
   }
 
   @GetMapping({"/{resource}", "/{resource}/{id}"})
@@ -57,20 +93,22 @@ class Browse {
       @PathVariable String resource,
       @PathVariable(required = false) String id,
       @RequestParam Map<String, String> params) {
-    String role = db.enter(shop, p);
+    Access access = db.enter(shop, p);
     if (!RESOURCES.contains(resource)) throw missing();
     String t = resource.replace('-', '_');
-    boolean admin = role.equals("admin");
-    switch (t) {
-      case "members", "roles", "audit", "imports", "inspections" -> allow(admin);
-      case "orders", "refunds", "customers" -> allow(financial(role) || role.equals("operator"));
-      case "ads", "ad_days" -> allow(!role.equals("inventory"));
-      case "approvals", "receipts" -> allow(!role.equals("finance"));
-    }
+    allow(access.reads(resource));
+    boolean work = access.inventory() && t.equals("refunds");
+    if (work)
+      require(Set.of("page", "pageSize", "status").containsAll(params.keySet()), "INVALID_FILTER");
     String source =
         switch (t) {
+          case "refunds" -> work ? RETURNS : t;
+          case "approvals", "receipts" ->
+              access.role().equals("admin")
+                  ? t
+                  : "(select * from " + t + " where kind='" + access.kind() + "')";
           case "members" ->
-              "(select user_id as id,role,active,version from shop_member where"
+              "(select user_id as id,role,active,can_approve,version from shop_member where"
                   + " shop_id=scoped_shop())";
           case "roles" ->
               "(select unnest(array['admin','operator','finance','inventory','ads']) id)";
@@ -83,13 +121,26 @@ class Browse {
           default -> t;
         };
     if (id != null) {
-      var item = mask(role, db.one("select * from " + source + " r where id=?", id));
-      if (t.equals("orders"))
+      var item = mask(access, db.one("select * from " + source + " r where id=?", id));
+      if (t.equals("orders")) {
         item.put(
             "items",
-            db.all("select * from order_item where order_id=? order by id", id).stream()
-                .map(r -> mask(role, r))
+            db
+                .all(
+                    "select *,case when ? then quantity-refunded else 0 end fulfillable from"
+                        + " order_item where order_id=? order by id",
+                    item.is("PAID"),
+                    id)
+                .stream()
+                .map(r -> mask(access, r))
                 .toList());
+        item.put(
+            "refunds",
+            db.all(
+                "select id,item_id,status,quantity,amount,saleable,received_at from refunds where"
+                    + " order_id=? order by id",
+                id));
+      }
       return item;
     }
     int page = Integer.parseInt(params.getOrDefault("page", "1"));
@@ -158,7 +209,7 @@ class Browse {
     args.add(size);
     args.add(((long) page - 1) * size);
     var items = db.all("select *" + sql + " order by id desc limit ? offset ?", args.toArray());
-    items.forEach(row -> mask(role, row));
+    items.forEach(row -> mask(access, row));
     return Map.of("items", items, "total", total, "page", page, "pageSize", size);
   }
 }

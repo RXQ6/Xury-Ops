@@ -15,9 +15,47 @@ class ShopApi {
   final Store db;
   final Directory directory;
 
-  ShopApi(Store db, Directory directory) {
+  private final PaymentEvents events;
+
+  ShopApi(Store db, Directory directory, PaymentEvents events) {
+    this.events = events;
     this.db = db;
     this.directory = directory;
+  }
+
+  @GetMapping("/delivery-failures")
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+  Object failures(
+      Principal p,
+      @PathVariable String shop,
+      @RequestParam(defaultValue = "1") int page,
+      @RequestParam(defaultValue = "20") int pageSize) {
+    allow(db.enter(shop, p).role().equals("admin"));
+    require(page > 0 && pageSize > 0 && pageSize <= 100, "BAD_PAGE");
+    String from =
+        """
+        from payment_event e where tenant_id=scoped_tenant() and shop_id=scoped_shop()
+        and sent_at is null and attempts=10 and ready_at<=now()
+        """;
+    var rows =
+        db.all(
+            """
+            select id,order_id,lease_version as version,attempts,ready_at,
+              exists(select from consumed_payment c where c.event_id=e.id) consumed
+            """
+                + from
+                + " order by ready_at,id limit ? offset ?",
+            pageSize,
+            ((long) page - 1) * pageSize);
+    return Map.of(
+        "items",
+        rows,
+        "page",
+        page,
+        "pageSize",
+        pageSize,
+        "total",
+        db.one("select count(*) n " + from).get("n"));
   }
 
   @PostMapping("/{resource}")
@@ -57,28 +95,9 @@ class ShopApi {
   private Row write(
       Principal p, String shop, String resource, String id, String action, String key, Input in) {
     if (resource.equals("members")) db.scalar("select id from shop where id=? for update", shop);
-    String role = db.enter(shop, p);
+    Access access = db.enter(shop, p);
     String actor = p.getName();
-    boolean operator = role.equals("operator");
-    allow(
-        role.equals("admin")
-            || operator
-                && Set.of(
-                        "categories",
-                        "products",
-                        "skus",
-                        "customers",
-                        "orders",
-                        "refunds",
-                        "promotions")
-                    .contains(resource)
-            || resource.equals("notices")
-            || resource.equals("purchase-tasks") && role.equals("inventory")
-            || resource.equals("approvals")
-                && id == null
-                && (operator
-                    || role.equals("inventory") && in.text("kind").equals("restock")
-                    || role.equals("ads") && in.text("kind").equals("budget")));
+    access.authorize(db, resource, id, action, in);
     String verb =
         resource + "/" + (id == null ? "create" : id + "/" + (action == null ? "edit" : action));
     var row =
@@ -94,6 +113,8 @@ class ShopApi {
               var governance = new Governance(db, actor);
               if (resource.equals("approvals") && id == null) return governance.propose(in);
               if (action != null) {
+                if (resource.equals("delivery-failures") && action.equals("retry"))
+                  return events.recover(id, in);
                 if (resource.equals("orders")) return trade.action(id, action, in);
                 if (resource.equals("refunds") && action.equals("receive"))
                   return trade.receive(id, in);
@@ -101,10 +122,22 @@ class ShopApi {
               }
               if (resource.equals("members")) return directory.member(shop, id, in);
               if (id == null && resource.equals("imports")) return new Catalog(db).upload(in);
-              return new Catalog(db).save(resource, id, in, role);
+              if (resource.equals("purchase-tasks") && id != null)
+                return governance.schedule(id, in);
+              Row saved = new Catalog(db).save(resource, id, in, access.role());
+              if (resource.equals("customers")) Browse.mask(access, saved);
+              return saved;
             });
-    if (operator) row.remove("cost");
-    if (row.get("contact") != null) row.put("contact", "***");
-    return row;
+    if (access.inventory() && resource.equals("refunds")) {
+      var location =
+          db.one(
+              "select l.sku_id,i.warehouse_id from order_item l join inventory i on"
+                  + " i.id=l.inventory_id where l.id=?",
+              row.str("itemId"));
+      row.keySet()
+          .retainAll(Set.of("id", "version", "status", "quantity", "saleable", "receivedAt"));
+      row.putAll(location);
+    }
+    return Browse.mask(access, row);
   }
 }

@@ -24,7 +24,7 @@ class Client:
                  "X-CSRF-TOKEN":self.csrf,"Idempotency-Key":str(uuid.uuid4())}
         with self.browser.open(Request(base+path,payload,headers),timeout=10) as reply:
             doc=json.loads(reply.read() or b"{}")
-            evidence.append(("POST" if data is not None else "GET",path,reply.status,doc))
+            evidence.append(("POST" if data is not None else "GET",path,reply.status,doc,None if form else data))
             return doc
 
 p=Client("platform")

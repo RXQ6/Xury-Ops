@@ -717,7 +717,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Page'
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/Customer'
         default:
           description: Business or authentication failure
           content:
@@ -750,7 +757,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Record'
+                $ref: '#/components/schemas/Customer'
         default:
           description: Business or authentication failure
           content:
@@ -785,13 +792,57 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Record'
+                $ref: '#/components/schemas/Customer'
         default:
           description: Business or authentication failure
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+    patch:
+      operationId: changeCustomer
+      parameters:
+      - name: shopId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: recordId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: X-CSRF-TOKEN
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        default:
+          description: Business or authentication failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerEdit'
   /api/v1/shops/{shopId}/members:
     get:
       operationId: listMembers
@@ -819,7 +870,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Page'
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/Member'
         default:
           description: Business or authentication failure
           content:
@@ -852,7 +910,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Record'
+                $ref: '#/components/schemas/Member'
         default:
           description: Business or authentication failure
           content:
@@ -864,7 +922,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
+              $ref: '#/components/schemas/NewMember'
   /api/v1/shops/{shopId}/members/{recordId}:
     get:
       operationId: getMembers
@@ -887,7 +945,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Record'
+                $ref: '#/components/schemas/Member'
         default:
           description: Business or authentication failure
           content:
@@ -925,7 +983,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Record'
+                $ref: '#/components/schemas/Member'
         default:
           description: Business or authentication failure
           content:
@@ -937,14 +995,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                version:
-                  type: integer
-                  minimum: 1
-                  maximum: 1000000000
-              required:
-              - version
+              $ref: '#/components/schemas/ChangeMember'
   /api/v1/shops/{shopId}/roles:
     get:
       operationId: listRoles
@@ -1103,7 +1154,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Order'
+                $ref: '#/components/schemas/OrderDetail'
         default:
           description: Business or authentication failure
           content:
@@ -1137,13 +1188,22 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Page'
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/RefundView'
         default:
           description: Business or authentication failure
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+      description: 'Inventory receives ReceivingWork only. Inventory list filters:
+        status, page, pageSize. Only admin and inventory may receive.'
   /api/v1/shops/{shopId}/refunds/{recordId}:
     get:
       operationId: getRefunds
@@ -1166,13 +1226,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Record'
+                $ref: '#/components/schemas/RefundView'
         default:
           description: Business or authentication failure
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+      description: 'Inventory receives ReceivingWork only. Inventory list filters:
+        status, page, pageSize. Only admin and inventory may receive.'
   /api/v1/shops/{shopId}/inventory:
     get:
       operationId: listInventory
@@ -1656,13 +1718,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Record'
+                $ref: '#/components/schemas/RefundView'
         default:
           description: Business or authentication failure
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+      description: 'Inventory receives ReceivingWork only. Inventory list filters:
+        status, page, pageSize. Only admin and inventory may receive.'
       requestBody:
         required: true
         content:
@@ -1703,7 +1767,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/Sales'
         default:
           description: Business or authentication failure
           content:
@@ -2106,7 +2170,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Page'
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/PurchaseTask'
         default:
           description: Business or authentication failure
           content:
@@ -2135,13 +2206,57 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Record'
+                $ref: '#/components/schemas/PurchaseTask'
         default:
           description: Business or authentication failure
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+    patch:
+      operationId: schedulePurchase
+      parameters:
+      - name: shopId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: recordId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: X-CSRF-TOKEN
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseTask'
+        default:
+          description: Business or authentication failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryEdit'
   /api/v1/shops/{shopId}/audit:
     get:
       operationId: listAudit
@@ -2340,21 +2455,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                kind:
-                  enum:
-                  - budget
-                  - restock
-                targetId:
-                  type: string
-                after:
-                  type: string
-                  pattern: ^[0-9]{1,12}([.][0-9]{1,2})?$
-              required:
-              - kind
-              - targetId
-              - after
+              $ref: '#/components/schemas/NewApproval'
   /api/v1/shops/{shopId}/approvals/{recordId}:
     get:
       operationId: getApprovals
@@ -2479,7 +2580,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Record'
+                $ref: '#/components/schemas/PurchaseTask'
         default:
           description: Business or authentication failure
           content:
@@ -2983,6 +3084,18 @@ paths:
         required: true
         schema:
           type: string
+      - name: leadDays
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 365
+      - name: safetyDays
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 365
       security:
       - session: []
       responses:
@@ -2993,13 +3106,138 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
+                  $ref: '#/components/schemas/StockAdvice'
         default:
           description: Business or authentication failure
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/v1/shops/{shopId}/skus/{recordId}/prices:
+    get:
+      operationId: listSkuPrices
+      parameters:
+      - name: shopId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: recordId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceHistory'
+        default:
+          description: Business or authentication failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/shops/{shopId}/delivery-failures:
+    get:
+      operationId: listDeliveryFailures
+      parameters:
+      - name: shopId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/DeliveryFailure'
+        default:
+          description: Business or authentication failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/shops/{shopId}/delivery-failures/{recordId}/actions/retry:
+    post:
+      operationId: retryDelivery
+      parameters:
+      - name: shopId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: recordId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: X-CSRF-TOKEN
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryResult'
+        default:
+          description: Business or authentication failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryRequest'
 components:
   securitySchemes:
     session:
@@ -3057,7 +3295,7 @@ components:
           type: string
         payableAmount:
           type: string
-          pattern: ^[0-9]{1,12}([.][0-9]{1,2})?$
+          pattern: ^[0-9]{1,17}([.][0-9]{1,2})?$
         currency:
           type: string
         items:
@@ -3096,3 +3334,577 @@ components:
       required:
       - customerId
       - items
+    NewMember:
+      type: object
+      properties:
+        userId:
+          type: string
+        role:
+          enum:
+          - admin
+          - operator
+          - inventory
+          - finance
+          - ads
+        canApprove:
+          type: boolean
+          description: Explicitly allow restock decisions for inventory or budget
+            decisions for ads. No self-review.
+      required:
+      - userId
+      - role
+      additionalProperties: false
+    ChangeMember:
+      type: object
+      properties:
+        active:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+        role:
+          enum:
+          - admin
+          - operator
+          - inventory
+          - finance
+          - ads
+        canApprove:
+          type: boolean
+          description: Explicitly allow restock decisions for inventory or budget
+            decisions for ads. No self-review.
+      required:
+      - role
+      - active
+      - version
+      additionalProperties: false
+    Member:
+      type: object
+      properties:
+        id:
+          type: string
+        active:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+        role:
+          enum:
+          - admin
+          - operator
+          - inventory
+          - finance
+          - ads
+        canApprove:
+          type: boolean
+          description: Explicitly allow restock decisions for inventory or budget
+            decisions for ads. No self-review.
+      required:
+      - id
+      - role
+      - active
+      - version
+    ReceivingWork:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          enum:
+          - WAREHOUSE_CHECK
+          - AWAITING_RETURN
+          - RECEIVED
+        skuId:
+          type: string
+        warehouseId:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+        receivedAt:
+          type:
+          - string
+          - 'null'
+        saleable:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+      required:
+      - id
+      - version
+      - status
+      - skuId
+      - warehouseId
+      - quantity
+      - receivedAt
+      - saleable
+      additionalProperties: false
+    RefundView:
+      oneOf:
+      - $ref: '#/components/schemas/ReceivingWork'
+      - type: object
+        properties:
+          id:
+            type: string
+          amount:
+            type: string
+            pattern: ^[0-9]{1,17}([.][0-9]{1,2})?$
+          orderId:
+            type: string
+        required:
+        - id
+        - amount
+        - orderId
+    CustomerEdit:
+      type: object
+      properties:
+        name:
+          type: string
+        contact:
+          type: string
+        status:
+          enum:
+          - ACTIVE
+          - INACTIVE
+        version:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+      required:
+      - version
+      additionalProperties: false
+      minProperties: 2
+    DeliveryEdit:
+      type: object
+      properties:
+        expectedDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        version:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+      required:
+      - version
+      - expectedDate
+      additionalProperties: false
+    PriceEntry:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+        price:
+          type: string
+          pattern: ^[0-9]{1,12}([.][0-9]{1,2})?$
+        cost:
+          type:
+          - string
+          - 'null'
+        recordedAt:
+          type: string
+        source:
+          enum:
+          - BASELINE
+          - INSERT
+          - UPDATE
+      required:
+      - version
+      - price
+      - recordedAt
+      - source
+      additionalProperties: false
+    PriceHistory:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceEntry'
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+      required:
+      - items
+      - page
+      - pageSize
+      - total
+    StockAdvice:
+      type: object
+      properties:
+        id:
+          type: string
+        skuId:
+          type: string
+        available:
+          type: integer
+          minimum: 0
+        units:
+          type: integer
+          minimum: 0
+        timely:
+          type: integer
+          minimum: 0
+        uncertain:
+          type: integer
+          minimum: 0
+        late:
+          type: integer
+          minimum: 0
+        daily:
+          type: number
+          minimum: 0
+        coverage:
+          type:
+          - number
+          - 'null'
+        suggested:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        risk:
+          enum:
+          - NO_SALES
+          - LEAD_REQUIRED
+          - COVERED
+          - OUT_OF_STOCK
+          - SHORTAGE
+      required:
+      - id
+      - skuId
+      - available
+      - units
+      - daily
+      - coverage
+      - timely
+      - uncertain
+      - late
+      - suggested
+      - risk
+    Sales:
+      type: object
+      properties:
+        interval:
+          type: object
+          properties:
+            start:
+              type: string
+              format: date
+            endExclusive:
+              type: string
+              format: date
+          required:
+          - start
+          - endExclusive
+        comparison:
+          type: object
+          properties:
+            start:
+              type: string
+              format: date
+            endExclusive:
+              type: string
+              format: date
+          required:
+          - start
+          - endExclusive
+        asOf:
+          type: string
+          format: date
+        timezone:
+          type: string
+        currency:
+          const: CNY
+        dataAsOf:
+          type: string
+          format: date-time
+        dataVersion:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        metricVersion:
+          type: string
+        integrity:
+          enum:
+          - COMPLETE
+          - MISSING_COST
+          - RESTRICTED
+        operations:
+          type: object
+          properties:
+            pending:
+              type: integer
+              minimum: 0
+          required:
+          - pending
+        daily:
+          type: array
+          items:
+            type: object
+        current:
+          type: object
+        previous:
+          type: object
+      required:
+      - interval
+      - comparison
+      - asOf
+      - timezone
+      - currency
+      - dataAsOf
+      - dataVersion
+      - metricVersion
+      - integrity
+      - operations
+      - daily
+      - current
+      - previous
+    RecoveryRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 512
+      required:
+      - version
+      - reason
+      additionalProperties: false
+    DeliveryFailure:
+      type: object
+      properties:
+        id:
+          type: string
+        orderId:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+        attempts:
+          const: 10
+        readyAt:
+          type: string
+          format: date-time
+        consumed:
+          type: boolean
+      required:
+      - id
+      - orderId
+      - version
+      - attempts
+      - readyAt
+      - consumed
+      additionalProperties: false
+    RecoveryResult:
+      type: object
+      properties:
+        id:
+          type: string
+        orderId:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+        reason:
+          type: string
+        status:
+          enum:
+          - QUEUED
+          - RECONCILED
+      required:
+      - id
+      - orderId
+      - version
+      - reason
+      - status
+      additionalProperties: false
+    NewApproval:
+      oneOf:
+      - type: object
+        properties:
+          kind:
+            const: restock
+          targetId:
+            type: string
+          after:
+            oneOf:
+            - type: integer
+              minimum: 1
+              maximum: 1000000000
+            - type: string
+              pattern: ^([1-9][0-9]{0,8}|1000000000)$
+          description:
+            type: string
+        required:
+        - kind
+        - targetId
+        - after
+        additionalProperties: false
+      - type: object
+        properties:
+          kind:
+            const: budget
+          targetId:
+            type: string
+          after:
+            oneOf:
+            - type: string
+              pattern: ^[0-9]{1,12}([.][0-9]{1,2})?$
+            - type: number
+              exclusiveMinimum: 0
+              maximum: 999999999999.99
+          description:
+            type: string
+        required:
+        - kind
+        - targetId
+        - after
+        additionalProperties: false
+    Customer:
+      type: object
+      properties:
+        id:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+        name:
+          type: string
+        contact:
+          enum:
+          - null
+          - '***'
+        status:
+          enum:
+          - ACTIVE
+          - INACTIVE
+        orders:
+          type: integer
+          minimum: 0
+        amount:
+          type: string
+      required:
+      - id
+      - version
+      - name
+      - status
+    PurchaseTask:
+      type: object
+      properties:
+        id:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+        inventoryId:
+          type: string
+        approvalId:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+        status:
+          enum:
+          - PENDING
+          - RECEIVED
+        expectedDate:
+          type:
+          - string
+          - 'null'
+          format: date
+      required:
+      - id
+      - version
+      - inventoryId
+      - approvalId
+      - quantity
+      - status
+      - expectedDate
+    OrderLine:
+      type: object
+      properties:
+        id:
+          type: string
+        skuId:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+        price:
+          type: string
+          pattern: ^[0-9]{1,12}([.][0-9]{1,2})?$
+        refunded:
+          type: integer
+          minimum: 0
+        fulfillable:
+          type: integer
+          minimum: 0
+        amount:
+          type: string
+      required:
+      - id
+      - skuId
+      - quantity
+      - price
+      - refunded
+      - fulfillable
+      - amount
+    OrderDetail:
+      allOf:
+      - $ref: '#/components/schemas/Order'
+      - type: object
+        properties:
+          items:
+            type: array
+            minItems: 1
+            items:
+              $ref: '#/components/schemas/OrderLine'
+          refunds:
+            type: array
+            items:
+              type: object
+              properties:
+                id:
+                  type: string
+                itemId:
+                  type: string
+                quantity:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000000000
+                amount:
+                  type: string
+                status:
+                  type: string
+              required:
+              - id
+              - itemId
+              - quantity
+              - amount
+              - status
+        required:
+        - refunds

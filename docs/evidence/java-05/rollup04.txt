@@ -1,0 +1,146 @@
+BEGIN
+SET
+SET
+ set_config |              set_config
+------------+--------------------------------------
+ demo       | 01a27ca5-dd6a-7218-840a-8d5fdbfc94fc
+(1 row)
+
+ has_paid_orders
+-----------------
+               1
+(1 row)
+
+Timing is on.
+CREATE VIEW
+Time: 18.611 ms
+SELECT 1
+Time: 30.238 ms
+CREATE VIEW
+Time: 3.523 ms
+ initial_match
+---------------
+             1
+(1 row)
+
+Time: 8.121 ms
+INSERT 0 1
+Time: 3.502 ms
+ late_change_detected
+----------------------
+                    1
+(1 row)
+
+Time: 6.151 ms
+DELETE 0
+Time: 0.410 ms
+INSERT 0 1
+Time: 3.156 ms
+ rebuilt_match
+---------------
+             1
+(1 row)
+
+Time: 6.237 ms
+                                                                                             QUERY PLAN
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=115.92..116.24 rows=7 width=164) (actual rows=2.00 loops=1)
+   Group Key: ((operating_facts.moment)::date)
+   Buffers: shared hit=26
+   ->  Sort  (cost=115.92..115.94 rows=7 width=164) (actual rows=5.00 loops=1)
+         Sort Key: ((operating_facts.moment)::date)
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=26
+         ->  Subquery Scan on operating_facts  (cost=21.07..115.82 rows=7 width=164) (actual rows=5.00 loops=1)
+               Buffers: shared hit=26
+               ->  Append  (cost=21.07..115.80 rows=7 width=168) (actual rows=5.00 loops=1)
+                     Buffers: shared hit=26
+                     ->  Nested Loop  (cost=21.07..58.13 rows=3 width=143) (actual rows=1.00 loops=1)
+                           Buffers: shared hit=10
+                           ->  Nested Loop  (cost=12.59..32.61 rows=3 width=87) (actual rows=1.00 loops=1)
+                                 Buffers: shared hit=6
+                                 ->  Index Scan using shop_pkey on shop s  (cost=0.15..8.17 rows=1 width=64) (actual rows=1.00 loops=1)
+                                       Index Cond: (id = NULLIF(current_setting('app.shop'::text, true), ''::text))
+                                       Index Searches: 1
+                                       Buffers: shared hit=2
+                                 ->  Bitmap Heap Scan on orders o  (cost=12.44..24.41 rows=3 width=92) (actual rows=1.00 loops=1)
+                                       Recheck Cond: ((shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)) AND (paid_at IS NOT NULL))
+                                       Filter: (tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text))
+                                       Heap Blocks: exact=1
+                                       Buffers: shared hit=4
+                                       ->  Bitmap Index Scan on payment_days  (cost=0.00..12.44 rows=3 width=0) (actual rows=1.00 loops=1)
+                                             Index Cond: ((shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)) AND (paid_at IS NOT NULL))
+                                             Index Searches: 1
+                                             Buffers: shared hit=3
+                           ->  Aggregate  (cost=8.48..8.49 rows=1 width=32) (actual rows=1.00 loops=1)
+                                 Buffers: shared hit=4
+                                 ->  Index Scan using order_lines on order_item i  (cost=0.44..8.46 rows=1 width=11) (actual rows=1.00 loops=1)
+                                       Index Cond: ((shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)) AND (order_id = o.id))
+                                       Filter: (tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text))
+                                       Index Searches: 1
+                                       Buffers: shared hit=4
+                     ->  Subquery Scan on "*SELECT* 2"  (cost=0.30..16.38 rows=1 width=168) (actual rows=1.00 loops=1)
+                           Buffers: shared hit=4
+                           ->  Nested Loop  (cost=0.30..16.36 rows=1 width=56) (actual rows=1.00 loops=1)
+                                 Buffers: shared hit=4
+                                 ->  Index Scan using refund_dates on refunds r  (cost=0.15..8.18 rows=1 width=60) (actual rows=1.00 loops=1)
+                                       Index Cond: (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text))
+                                       Filter: (tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text))
+                                       Index Searches: 1
+                                       Buffers: shared hit=2
+                                 ->  Index Scan using shop_pkey on shop s_1  (cost=0.15..8.17 rows=1 width=64) (actual rows=1.00 loops=1)
+                                       Index Cond: (id = NULLIF(current_setting('app.shop'::text, true), ''::text))
+                                       Index Searches: 1
+                                       Buffers: shared hit=2
+                     ->  Subquery Scan on "*SELECT* 3"  (cost=0.74..24.86 rows=1 width=168) (actual rows=1.00 loops=1)
+                           Buffers: shared hit=8
+                           ->  Nested Loop  (cost=0.74..24.84 rows=1 width=56) (actual rows=1.00 loops=1)
+                                 Buffers: shared hit=8
+                                 ->  Nested Loop  (cost=0.30..16.36 rows=1 width=76) (actual rows=1.00 loops=1)
+                                       Buffers: shared hit=4
+                                       ->  Index Scan using refund_dates on refunds r_1  (cost=0.15..8.18 rows=1 width=76) (actual rows=1.00 loops=1)
+                                             Index Cond: (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text))
+                                             Filter: ((saleable > 0) AND (tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text)))
+                                             Index Searches: 1
+                                             Buffers: shared hit=2
+                                       ->  Index Scan using shop_pkey on shop s_2  (cost=0.15..8.17 rows=1 width=64) (actual rows=1.00 loops=1)
+                                             Index Cond: (id = NULLIF(current_setting('app.shop'::text, true), ''::text))
+                                             Index Searches: 1
+                                             Buffers: shared hit=2
+                                 ->  Index Scan using order_item_pkey on order_item i_1  (cost=0.43..8.46 rows=1 width=44) (actual rows=1.00 loops=1)
+                                       Index Cond: (id = r_1.item_id)
+                                       Filter: ((tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text)) AND (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)))
+                                       Index Searches: 1
+                                       Buffers: shared hit=4
+                     ->  Subquery Scan on "*SELECT* 4"  (cost=0.16..8.20 rows=1 width=156) (actual rows=1.00 loops=1)
+                           Buffers: shared hit=2
+                           ->  Index Scan using ad_days_tenant_id_shop_id_id_key on ad_days  (cost=0.16..8.18 rows=1 width=44) (actual rows=1.00 loops=1)
+                                 Index Cond: ((tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text)) AND (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)))
+                                 Index Searches: 1
+                                 Buffers: shared hit=2
+                     ->  Subquery Scan on "*SELECT* 5"  (cost=0.16..8.20 rows=1 width=156) (actual rows=1.00 loops=1)
+                           Buffers: shared hit=2
+                           ->  Index Scan using operating_cost_tenant_id_shop_id_id_key on operating_cost  (cost=0.16..8.18 rows=1 width=44) (actual rows=1.00 loops=1)
+                                 Index Cond: ((tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text)) AND (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)))
+                                 Index Searches: 1
+                                 Buffers: shared hit=2
+ Planning Time: 1.448 ms
+ Execution Time: 0.916 ms
+(82 rows)
+
+Time: 4.242 ms
+                                          QUERY PLAN
+-----------------------------------------------------------------------------------------------
+ Sort  (cost=32.50..33.55 rows=420 width=164) (actual rows=2.00 loops=1)
+   Sort Key: d
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: local hit=1
+   ->  Seq Scan on day_trial  (cost=0.00..14.20 rows=420 width=164) (actual rows=2.00 loops=1)
+         Buffers: local hit=1
+ Planning Time: 0.028 ms
+ Execution Time: 0.075 ms
+(8 rows)
+
+Time: 0.430 ms
+ROLLBACK
+Time: 0.714 ms

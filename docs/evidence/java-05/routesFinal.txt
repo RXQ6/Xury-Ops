@@ -1,0 +1,5 @@
+PASS session, shop, catalog, customer, import, payment, stock, profit 01a27cc1-565e-7d8e-a169-49a1bca65844
+Campaign for fixture: 01a27cc1-5c3f-7658-a7d5-43f714915aab
+INSERT 0 1
+UPDATE 1
+PASS 86 routes and response shapes

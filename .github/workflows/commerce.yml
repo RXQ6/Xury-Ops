@@ -29,6 +29,7 @@ jobs:
           python -m pip install -r verification/requirements.txt
           python -B verification/invariants.py
           python -B verification/contract.py
+          python -B verification/check_contract.py
           git diff --exit-code -- ../../packages/contracts/commerce.openapi.yaml
       - name: Check Compose routes against the Java contract
         run: |

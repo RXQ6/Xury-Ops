@@ -33,6 +33,19 @@ record Governance(Store db, String actor) {
         in.optional("description", ""));
   }
 
+  Row schedule(String id, Input in) {
+    in.fields("version expectedDate");
+    require(in.data().containsKey("expectedDate"), "EXPECTED_DATE_REQUIRED");
+    var date = in.data().get("expectedDate") == null ? null : in.date("expectedDate");
+    var task = db.one("select * from purchase_tasks where id=? for update", id);
+    in.version(task);
+    check(task.is("PENDING"), "ALREADY_RECEIVED");
+    return db.one(
+        "update purchase_tasks set expected_date=?,version=version+1 where id=? returning *",
+        date,
+        id);
+  }
+
   Row act(String resource, String id, String action, Input in) {
     if (resource.equals("notices") && action.equals("read"))
       return db.one(

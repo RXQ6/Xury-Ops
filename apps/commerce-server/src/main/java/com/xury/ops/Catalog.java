@@ -11,13 +11,12 @@ record Catalog(Store db) {
           case "categories" -> "name description status";
           case "products" -> "name category price description status";
           case "skus" -> "name productId code price cost status";
-          case "customers" -> "name contact";
+          case "customers" -> "name contact status";
           case "promotions" -> "name funding discount start end status";
           case "ads" -> "name status";
           case "inspections" -> "name threshold status";
           default -> throw missing();
         };
-    if (id != null && table.equals("customers")) throw missing();
     in.fields(fields + (id == null ? "" : " version"));
     if (id != null)
       in.version(db.one("select version from " + table + " where id=? for update", id));
@@ -42,7 +41,10 @@ record Catalog(Store db) {
         }
         case "status" -> {
           var status = in.text(key);
-          require(Set.of("ACTIVE", "INACTIVE", "PAUSED").contains(status), "INVALID_STATUS");
+          require(
+              Set.of("ACTIVE", "INACTIVE", "PAUSED").contains(status)
+                  && !(table.equals("customers") && status.equals("PAUSED")),
+              "INVALID_STATUS");
           cols.put(key, status);
         }
         default -> cols.put(key, in.text(key));

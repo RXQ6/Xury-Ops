@@ -111,7 +111,11 @@ class CommerceITTest {
               "insert into tenant values ('t','Tenant'); insert into tenant_member values"
                   + " ('t','platform',true),('t','admin',false),('t','reviewer',false)");
     }
+    platformUser = new Browser("platform");
+    manager = new Browser("admin");
   }
+
+  static Browser manager, platformUser;
 
   @AfterAll
   static void stop() throws Exception {
@@ -190,10 +194,300 @@ class CommerceITTest {
     return winners.getFirst().get("id").asString();
   }
 
+  private String managedShop(Browser a, String code, String role) {
+    var p = platformUser;
+    String id =
+        p.create(
+            "/platform/tenants/t/shops", "name", code, "code", code, "initialAdminUserId", "admin");
+    String path = "/shops/" + id + "/";
+    a.post(path + "members", "userId", "reviewer", "role", role);
+    return path;
+  }
+
+  @Test
+  void concurrentAdminRemovalsLeaveOneManager() {
+    var first = manager;
+    var second = new Browser("reviewer");
+    String s = managedShop(first, "managers", "admin");
+    var users = Map.of("admin", first, "reviewer", second);
+    var results =
+        users.entrySet().parallelStream()
+            .map(
+                e ->
+                    e.getValue()
+                        .send(
+                            "PATCH",
+                            s + "members/" + e.getKey(),
+                            "{\"version\":1,\"role\":\"admin\",\"active\":false}",
+                            "leave-" + e.getKey(),
+                            -1))
+            .toList();
+    assertThat(results.stream().filter(r -> "LAST_ADMIN".equals(r.path("code").asString())))
+        .hasSize(1);
+    var removed =
+        results.stream().filter(r -> r.has("id")).findFirst().orElseThrow().get("id").asString();
+    users.forEach(
+        (id, actor) -> actor.send("GET", s + "members", "", "", id.equals(removed) ? 404 : 200));
+  }
+
+  @Test
+  void accountLifecycle() throws Exception {
+    try (var c = DriverManager.getConnection(jdbcUrl, "owner", ownerKey);
+        var sql = c.createStatement()) {
+      sql.execute(
+          """
+          insert into account select 'staff',password_hash,true from account where id='admin';
+          insert into tenant values ('other','Other');
+          insert into tenant_member values ('t','staff',false),('other','staff',false),('other','admin',false),('other','platform',true)
+          """);
+      var a = manager;
+      var p = platformUser;
+      var u = new Browser("staff");
+      String firstSku = null;
+      for (String t : List.of("t", "other")) {
+        String path =
+            "/shops/"
+                + p.create(
+                    "/platform/tenants/" + t + "/shops",
+                    "name",
+                    "team",
+                    "code",
+                    "team",
+                    "initialAdminUserId",
+                    "admin")
+                + "/";
+        u.send("GET", path + "orders", "", "", 404);
+        a.post(
+            path + "members", "userId", "staff", "role", t.equals("t") ? "finance" : "inventory");
+        u.send("GET", path + "orders", "", "", t.equals("t") ? 200 : 403);
+        u.send("GET", path + "metrics/inventory-risk", "", "", t.equals("t") ? 403 : 200);
+        u.send("POST", path + "products", "{}", "no", 403);
+        String category = a.create(path + "categories", "name", "coffee");
+        String product = a.create(path + "products", "name", "coffee", "category", category);
+        String sku =
+            a.create(
+                path + "skus",
+                "name",
+                "coffee",
+                "code",
+                "SAME",
+                "productId",
+                product,
+                "price",
+                "10",
+                "cost",
+                "2");
+        if (firstSku == null) firstSku = sku;
+        else u.send("GET", path + "skus/" + firstSku, "", "", 404);
+        assertThat(u.get(path + "skus").at("/items/0/id").asString()).isEqualTo(sku);
+      }
+      assertThat(u.get("/shops").size()).isEqualTo(2);
+      sql.execute("update account set active=false where id='staff'");
+      u.send("GET", "/shops", "", "", 401);
+      sql.execute("update account set active=true where id='staff'");
+      u.send("GET", "/shops", "", "", 401);
+      var fresh = new Browser("staff");
+      fresh.get("/shops");
+      sql.execute("update account set password_hash='disabled' where id='staff'");
+      fresh.send("GET", "/shops", "", "", 401);
+      assertThatThrownBy(() -> sql.execute("update account set active=false where id='admin'"))
+          .isInstanceOf(SQLException.class)
+          .hasMessageContaining("LAST_ADMIN");
+    }
+  }
+
+  @Test
+  void roleMatrixAndReplay() throws Exception {
+    var a = manager;
+    String s = managedShop(a, "matrix", "admin");
+    var u = new Browser("reviewer");
+    String cat = a.create(s + "categories", "name", "cat");
+    String product = a.create(s + "products", "name", "tea", "category", cat);
+    String payload =
+        json.writeValueAsString(
+            Map.of(
+                "name", "tea", "code", "tea", "price", "5", "cost", "1.25", "productId", product));
+    String sku = u.send("POST", s + "skus", payload, "saved", 201).get("id").asString();
+    String stock = a.get(s + "inventory").at("/items/0/id").asString();
+    var restock = a.create(s + "approvals", "kind", "restock", "targetId", stock, "after", 5);
+    String ad = a.create(s + "ads", "name", "ad");
+    var budget = a.create(s + "approvals", "kind", "budget", "targetId", ad, "after", 5);
+    String vote = s + "approvals/" + restock + "/actions/approve";
+    var allowed =
+        Map.of(
+            "operator",
+                "categories products skus orders refunds customers promotions metrics/sales",
+            "inventory",
+                "categories products skus refunds inventory ledger purchase-tasks imports approvals"
+                    + " receipts metrics/inventory-risk",
+            "ads", "ads ad-days approvals receipts metrics/ads",
+            "finance",
+                "categories products skus orders refunds ads ad-days metrics/sales metrics/ads");
+    int version = 1;
+    for (String role : List.of("operator", "inventory", "ads", "finance")) {
+      var update = Map.of("version", version++, "role", role, "active", true);
+      var member =
+          a.send(
+              "PATCH",
+              s + "members/reviewer",
+              json.writeValueAsString(update),
+              "switch-" + role,
+              200);
+      assertThat(member.path("canApprove").asBoolean()).isFalse();
+      var visible = List.of(allowed.get(role).split(" "));
+      for (String r :
+          "categories products skus orders refunds inventory ledger purchase-tasks promotions ads customers imports members roles audit approvals receipts inspections ad-days metrics/ads metrics/inventory-risk metrics/sales"
+              .split(" ")) u.send("GET", s + r, "", "", visible.contains(r) ? 200 : 403);
+      u.get(s + "notices");
+      u.send("POST", s + "skus", payload, "saved", 403);
+      if (visible.contains("skus")) {
+        boolean finance = role.equals("finance");
+        assertThat(u.get(s + "skus/" + sku).has("cost")).isEqualTo(finance);
+        assertThat(u.get(s + "skus?q=tea").at("/items/0").has("cost")).isEqualTo(finance);
+      }
+      if (role.equals("inventory")) {
+        u.send("GET", s + "approvals/" + budget, "", "", 404);
+        u.send("POST", vote, "{\"version\":1}", "inventory-vote", 403);
+        a.send(
+            "PATCH",
+            s + "members/reviewer",
+            json.writeValueAsString(
+                Map.of("active", true, "role", role, "canApprove", true, "version", version++)),
+            "delegate",
+            200);
+        u.send("POST", vote, "{\"version\":1}", "inventory-vote", 200);
+        u.send(
+            "POST",
+            s + "approvals/" + budget + "/actions/approve",
+            "{\"version\":1}",
+            "wrong-kind",
+            403);
+      }
+    }
+    try (var c = DriverManager.getConnection(jdbcUrl, "owner", ownerKey);
+        var q = c.createStatement()) {
+      for (String table : List.of("audit", "operation")) {
+        var rs =
+            q.executeQuery("select count(*) from " + table + " where request_key='wrong-kind'");
+        rs.next();
+        assertThat(rs.getInt(1)).isZero();
+      }
+    }
+  }
+
+  @Test
+  void permissions() {
+    var admin = manager;
+    var user = new Browser("reviewer");
+    String s = managedShop(admin, "access", "operator");
+    var ad = admin.create(s + "ads", "name", "Private");
+    var budget = json.writeValueAsString(Map.of("kind", "budget", "targetId", ad, "after", "100"));
+    user.send("POST", s + "approvals", budget, "blocked", 403);
+    user.send("GET", s + "ads", "", "", 403);
+    user.send("GET", s + "metrics/ads", "", "", 403);
+    user.send("POST", s + "refunds/unknown/actions/receive", "{}", "blocked", 403);
+    assertThat(admin.get(s + "approvals").path("total").asInt()).isZero();
+    String member = s + "members/reviewer";
+    user.get(s + "orders");
+    admin.send("PATCH", member, "{\"role\":\"ads\",\"active\":true,\"version\":1}", "change", 200);
+    user.send("GET", s + "orders", "", "", 403);
+    String proposal = admin.send("POST", s + "approvals", budget, "new", 201).get("id").asString();
+    String vote = s + "approvals/" + proposal + "/actions/approve";
+    String body = "{\"version\":1}";
+    user.send("POST", vote, body, "vote", 403);
+    admin.send(
+        "PATCH",
+        member,
+        "{\"role\":\"ads\",\"active\":true,\"canApprove\":true,\"version\":2}",
+        "grant",
+        200);
+    user.send("POST", vote, body, "vote", 200);
+    var own = user.send("POST", s + "approvals", budget, "own", 201);
+    user.send(
+        "POST",
+        s + "approvals/" + own.path("id").asString() + "/actions/reject",
+        body,
+        "self",
+        403);
+    admin.send(
+        "PATCH",
+        member,
+        "{\"role\":\"ads\",\"active\":true,\"version\":3,\"canApprove\":false}",
+        "revoke",
+        200);
+    user.send("POST", vote, body, "vote", 403);
+    admin.send("PATCH", member, "{\"role\":\"ads\",\"active\":false,\"version\":4}", "stop", 200);
+    user.send("GET", s + "ads", "", "", 404);
+  }
+
+  @Test
+  void receiving() {
+    var a = manager;
+    var u = new Browser("reviewer");
+    String s = managedShop(a, "receiving", "inventory");
+    u.get(s + "refunds");
+    u.send("GET", s + "customers", "", "", 403);
+    u.send("GET", s + "refunds?orderId=unknown", "", "", 422);
+    var cat = a.create(s + "categories", "name", "cat");
+    var prod = a.create(s + "products", "name", "prod", "category", cat);
+    var sku =
+        a.create(
+            s + "skus",
+            "name",
+            "sku",
+            "productId",
+            prod,
+            "code",
+            "sku",
+            "price",
+            "20",
+            "cost",
+            "6");
+    var customer = a.create(s + "customers", "name", "Private");
+    u.post(s + "imports", "csv", "skuId,onHand\n" + sku + ",1");
+    var order =
+        a.create(
+            s + "orders",
+            "customerId",
+            customer,
+            "items",
+            List.of(Map.of("skuId", sku, "quantity", 1)));
+    String cmd = s + "orders/" + order + "/actions/";
+    a.post(cmd + "pay", "version", 1);
+    String id = a.create(cmd + "refund", "version", 2, "description", "Private", "quantity", 1);
+    String path = s + "refunds/" + id;
+    var work = u.get(path);
+    assertThat(work).isEqualTo(u.get(s + "refunds").at("/items/0"));
+    assertThat(work.propertyNames())
+        .containsExactlyInAnyOrder(
+            "id",
+            "version",
+            "quantity",
+            "status",
+            "skuId",
+            "warehouseId",
+            "saleable",
+            "receivedAt");
+    String data = "{\"version\":1,\"condition\":\"SALEABLE\"}";
+    var results =
+        java.util.stream.IntStream.range(0, 12)
+            .parallel()
+            .mapToObj(i -> u.send("POST", path + "/actions/receive", data, "accept" + i, -1))
+            .toList();
+    assertThat(results.stream().filter(r -> r.has("id"))).hasSize(1);
+    assertThat(results.stream().filter(r -> "ALREADY_RECEIVED".equals(r.path("code").asString())))
+        .hasSize(11);
+    var received = u.get(path);
+    assertThat(received.propertyNames()).containsExactlyInAnyOrderElementsOf(work.propertyNames());
+    assertThat(results).contains(received);
+    assertThat(u.get(s + "inventory").at("/items/0/available").asInt()).isOne();
+    assertLedger();
+  }
+
   @Test
   void trade() {
-    var p = new Browser("platform");
-    var u = new Browser("admin");
+    var p = platformUser;
+    var u = manager;
     String shops = "/platform/tenants/t/shops";
     String payload =
         json.writeValueAsString(
@@ -309,17 +603,21 @@ class CommerceITTest {
     for (var claim = events.claim(); claim != null; claim = events.claim()) {
       var meta =
           app.getBean(Store.class)
-              .one("select shop_id,order_id from payment_event where id=?", claim.id());
+              .one("select shop_id,order_id,recipient from payment_event where id=?", claim.id());
       String inbox = "/shops/" + meta.get("shopId") + "/notices";
-      int before = u.get(inbox).path("total").asInt();
+      boolean mine = meta.str("recipient").equals("admin");
+      Browser recipient = mine ? u : other;
+      int adminBefore = u.get(inbox).path("total").asInt();
+      int before = recipient.get(inbox).path("total").asInt();
       String foreignInbox = secondPath + "notices";
       int foreignBefore = u.get(foreignInbox).path("total").asInt();
       for (int n = 0; n < 5; n++) {
         events.consume(claim.id());
-        assertThat(u.get(inbox).path("total").asInt()).isEqualTo(before + 1);
+        if (!mine) assertThat(u.get(inbox).path("total").asInt()).isEqualTo(adminBefore);
+        assertThat(recipient.get(inbox).path("total").asInt()).isEqualTo(before + 1);
         assertThat(u.get(foreignInbox).path("total").asInt()).isEqualTo(foreignBefore);
       }
-      assertThat(u.get(inbox).path("total").asInt()).isEqualTo(before + 1);
+      assertThat(recipient.get(inbox).path("total").asInt()).isEqualTo(before + 1);
       assertThat(events.markSent(claim)).isTrue();
       assertThat(events.markSent(claim)).isFalse();
       if (meta.str("orderId").equals(order.path("id").asString())) seen++;
@@ -348,8 +646,8 @@ class CommerceITTest {
 
   @Test
   void permissionAndAccountingBoundaries() throws Exception {
-    var p = new Browser("platform");
-    var u = new Browser("admin");
+    var p = platformUser;
+    var u = manager;
     String shop =
         p.create(
             "/platform/tenants/t/shops",
@@ -420,8 +718,8 @@ class CommerceITTest {
 
   @Test
   void expiredCannotPay() throws Exception {
-    var p = new Browser("platform");
-    var u = new Browser("admin");
+    var p = platformUser;
+    var u = manager;
     String shop =
         p.create(
             "/platform/tenants/t/shops",
@@ -459,6 +757,7 @@ class CommerceITTest {
     assertThat(u.get(s + "inventory").at("/items/0/available").asInt()).isEqualTo(6);
     String order2 = u.create(s + "orders", "customerId", customer, "items", items);
     u.post(s + "orders/" + order2 + "/actions/pay", "version", 1);
+    assertThat(u.get(s + "metrics/sales").path("integrity").asString()).isEqualTo("MISSING_COST");
     assertThat(u.get(s + "metrics/sales").at("/current/reason").asString())
         .isEqualTo("MISSING_COST");
     assertLedger();
@@ -466,8 +765,8 @@ class CommerceITTest {
 
   @Test
   void referenceMetrics() throws Exception {
-    var p = new Browser("platform");
-    var u = new Browser("admin");
+    var p = platformUser;
+    var u = manager;
     String shop =
         p.create(
             "/platform/tenants/t/shops",
@@ -536,6 +835,24 @@ class CommerceITTest {
     assertThat(sales.at("/current/margin").asString()).isEqualTo("0.125000");
     assertThat(sales.at("/previous/margin").asString()).isEqualTo("0.200000");
     assertThat(sales.path("daily").size()).isEqualTo(14);
+    assertThat(sales.at("/interval/start").asString()).isEqualTo("2026-11-29");
+    assertThat(sales.at("/interval/endExclusive").asString()).isEqualTo("2026-12-06");
+    assertThat(sales.at("/comparison/start").asString()).isEqualTo("2026-11-22");
+    assertThat(sales.at("/comparison/endExclusive").asString()).isEqualTo("2026-11-29");
+    assertThat(sales.path("integrity").asString()).isEqualTo("COMPLETE");
+    String version = sales.path("dataVersion").asString();
+    assertThat(version).isNotBlank();
+    assertThat(u.get(s + "metrics/sales?asOf=2026-12-05").path("dataVersion").asString())
+        .isEqualTo(version);
+    tx.executeWithoutResult(
+        status -> {
+          store.scope("t", shop, "admin");
+          store.run("insert into operating_cost(business_date,amount) values('2026-12-05',10)");
+        });
+    var revised = u.get(s + "metrics/sales?asOf=2026-12-05");
+    assertThat(revised.path("dataVersion").asString()).isNotEqualTo(version);
+    assertThat(new java.math.BigDecimal(revised.at("/current/profit").asString()))
+        .isEqualByComparingTo("14990");
   }
 
   @Test
@@ -550,5 +867,212 @@ class CommerceITTest {
           .as(path + result.body())
           .isEqualTo(path.endsWith("shops") ? 401 : 200);
     }
+  }
+
+  record Fixture(String path, String category, String product, String sku, String customer) {
+    String buy(int n) {
+      return json.writeValueAsString(
+          Map.of("customerId", customer, "items", List.of(Map.of("skuId", sku, "quantity", n))));
+    }
+  }
+
+  Fixture fixture(String code, String role) {
+    var s = managedShop(manager, code, role);
+    var cat = manager.create(s + "categories", "name", "Drinks");
+    var product = manager.create(s + "products", "name", "Tea", "category", cat);
+    var sku =
+        manager.create(
+            s + "skus",
+            "productId",
+            product,
+            "code",
+            "Tea",
+            "name",
+            "Tea",
+            "price",
+            "5",
+            "cost",
+            "2");
+    manager.post(s + "imports", "csv", "skuId,onHand\n" + sku + ",90");
+    var customer = manager.create(s + "customers", "name", "Client");
+    return new Fixture(s, cat, product, sku, customer);
+  }
+
+  @Test
+  void lifecycle() {
+    var f = fixture("lifecycle", "operator");
+    String s = f.path, customer = s + "customers/" + f.customer;
+    var op = new Browser("reviewer");
+    String data = "{\"status\":\"INACTIVE\",\"contact\":\"private\",\"version\":1}";
+    assertThat(op.get(s + "metrics/sales").path("integrity").asString()).isEqualTo("RESTRICTED");
+    var edited = op.send("PATCH", customer, data, "stop", 200);
+    assertThat(edited.path("contact").asString()).isEqualTo("***");
+    assertThat(op.send("PATCH", customer, data, "stop", 200)).isEqualTo(edited);
+    op.send("PATCH", customer, data, "stale", 409);
+    op.send("POST", s + "orders", f.buy(1), "inactive", 409);
+    op.send("PATCH", customer, "{\"status\":\"ACTIVE\",\"version\":2}", "resume", 200);
+    String order = op.send("POST", s + "orders", f.buy(3), "normal", 201).get("id").asString();
+    var path = s + "orders/" + order;
+    op.post(path + "/actions/pay", "version", 1);
+    manager.send(
+        "PATCH",
+        s + "skus/" + f.sku,
+        "{\"price\":\"9\",\"cost\":\"4\",\"version\":1}",
+        "price",
+        200);
+    String prices = s + "skus/" + f.sku + "/prices";
+    assertThat(manager.get(prices).path("items").size()).isEqualTo(2);
+    assertThat(op.get(prices).toString()).doesNotContain("\"cost\"");
+    assertThat(manager.get(path).at("/items/0/cost").asString()).isEqualTo("2.0000");
+    op.post(path + "/actions/refund", "version", 2, "quantity", 1, "description", "return");
+    var detail = op.get(path);
+    assertThat(detail.at("/items/0/fulfillable").asInt()).isEqualTo(2);
+    assertThat(detail.at("/refunds/0/amount").asString()).isEqualTo("5.00");
+    assertThat(op.get(customer).path("amount").asString()).isEqualTo("10.00");
+    op.post(path + "/actions/fulfill", "version", 3);
+    assertThat(op.get(path).at("/items/0/fulfillable").asInt()).isZero();
+    assertLedger();
+  }
+
+  @Test
+  void unavailableLines() {
+    var f = fixture("rollback", "operator");
+    String s = f.path;
+    var other =
+        manager.create(
+            s + "skus", "productId", f.product, "name", "Empty", "code", "Empty", "price", "5");
+    String body =
+        json.writeValueAsString(
+            Map.of(
+                "customerId",
+                f.customer,
+                "items",
+                List.of(
+                    Map.of("skuId", f.sku, "quantity", 2), Map.of("skuId", other, "quantity", 1))));
+    manager.send("POST", s + "orders", body, "multi", 409);
+    assertThat(manager.get(s + "orders").get("total").asInt()).isZero();
+    assertThat(manager.get(s + "ledger").get("total").asInt()).isOne();
+    manager.send(
+        "POST",
+        s + "orders",
+        body.replace(other, f.sku).replace("\"quantity\":2", "\"quantity\":1000000000"),
+        "qty",
+        422);
+    for (var entry :
+        Map.of("categories", f.category, "products", f.product, "skus", f.sku).entrySet()) {
+      String url = s + entry.getKey() + "/" + entry.getValue();
+      manager.send("PATCH", url, "{\"version\":1,\"status\":\"INACTIVE\"}", "off", 200);
+      manager.send("POST", s + "orders", f.buy(1), entry.getKey(), 409);
+      manager.send("PATCH", url, "{\"version\":2,\"status\":\"ACTIVE\"}", "on", 200);
+    }
+    assertLedger();
+  }
+
+  @Test
+  void replenishment() {
+    var f = fixture("replenish", "inventory");
+    String s = f.path, risk = s + "metrics/inventory-risk";
+    var u = new Browser("reviewer");
+    assertThat(u.get(risk).at("/0/risk").asString()).isEqualTo("NO_SALES");
+    var order = manager.send("POST", s + "orders", f.buy(70), "buy70", 201).get("id").asString();
+    manager.post(s + "orders/" + order + "/actions/pay", "version", 1);
+    assertThat(u.get(risk).at("/0/suggested").isNull()).isTrue();
+    u.send("GET", risk + "?leadDays=0", "", "", 422);
+    String query = risk + "?leadDays=7&safetyDays=2";
+    var stock = u.get(s + "inventory").at("/items/0/id").asString();
+    var approval = u.create(s + "approvals", "kind", "restock", "targetId", stock, "after", 10);
+    var cmd = s + "approvals/" + approval + "/actions/";
+    manager.post(cmd + "approve", "version", 1);
+    manager.post(cmd + "execute", "version", 2);
+    String task = s + "purchase-tasks/" + u.get(s + "purchase-tasks").at("/items/0/id").asString();
+    var first = u.get(query).get(0);
+    assertThat(first.path("uncertain").asInt()).isEqualTo(10);
+    assertThat(first.path("suggested").asInt()).isEqualTo(25);
+    var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Shanghai"));
+    for (int i = 1; i <= 2; i++) {
+      var date = today.plusDays(i == 1 ? 10 : 2);
+      var payload = json.writeValueAsString(Map.of("version", i, "expectedDate", date.toString()));
+      u.send("PATCH", task, payload, "eta" + i, 200);
+      u.send("PATCH", task, payload, "stale" + i, 409);
+      assertThat(u.get(risk).at("/0/uncertain").asInt()).isEqualTo(10);
+      var advice = u.get(query).get(0);
+      assertThat(advice.get("coverage").asDouble()).isEqualTo(4);
+      assertThat(advice.path("timely").asInt()).isEqualTo(i == 1 ? 0 : 10);
+      assertThat(advice.path("suggested").asInt()).isEqualTo(i == 1 ? 25 : 15);
+    }
+    u.post(task + "/actions/receive", "version", 3);
+    u.send("PATCH", task, "{\"version\":4,\"expectedDate\":null}", "late", 409);
+    var after = u.get(query).get(0);
+    assertThat(after.get("available").asInt()).isEqualTo(30);
+    assertThat(after.get("timely").asInt()).isZero();
+    assertThat(after.get("suggested").asInt()).isEqualTo(15);
+    assertLedger();
+  }
+
+  @Test
+  void exhaustedEvents() throws Exception {
+    var f = fixture("outbox", "operator");
+    String path = f.path + "delivery-failures";
+    var other = new Browser("reviewer");
+    assertThat(manager.get(path).get("total").asInt()).isZero();
+    other.send("GET", path, "", "", 403);
+    String foreign = managedShop(manager, "otheroutbox", "operator");
+    try (var c = DriverManager.getConnection(jdbcUrl, "owner", ownerKey);
+        var sql =
+            c.prepareStatement(
+                "update payment_event set ready_at=now()+interval '1"
+                    + " hour',lease_version=10,attempts=10 where order_id=? returning id")) {
+      for (boolean consumed : List.of(false, true)) {
+        String order =
+            manager
+                .send("POST", f.path + "orders", f.buy(1), "buy-" + consumed, 201)
+                .get("id")
+                .asString();
+        manager.post(f.path + "orders/" + order + "/actions/pay", "version", 1);
+        sql.setString(1, order);
+        String id;
+        try (var rs = sql.executeQuery()) {
+          assertThat(rs.next()).isTrue();
+          id = rs.getString(1);
+        }
+        var events = app.getBean(PaymentEvents.class);
+        if (consumed) events.consume(id);
+        String action = "delivery-failures/" + id + "/actions/retry";
+        String retry = f.path + action;
+        String body = "{\"version\":10,\"reason\":\"broker recovered\"}";
+        manager.send("POST", retry, body, "live", 409);
+        try (var mature =
+            c.prepareStatement(
+                "update payment_event set ready_at=now()-interval '1 minute' where id=?")) {
+          mature.setString(1, id);
+          mature.executeUpdate();
+        }
+        assertThat(manager.get(path).at("/items/0/consumed").asBoolean()).isEqualTo(consumed);
+        other.send("POST", retry, body, "denied", 403);
+        manager.send("POST", foreign + action, body, "foreign", 404);
+        manager.send("POST", retry, "{\"version\":10}", "invalid", 422);
+        var keys = List.of("retry-a", "retry-b");
+        var result =
+            keys.parallelStream().map(key -> manager.send("POST", retry, body, key, -1)).toList();
+        var winner = result.stream().filter(r -> r.has("id")).findFirst().orElseThrow();
+        assertThat(result.stream().filter(r -> r.has("code"))).hasSize(1);
+        assertThat(winner.get("status").asString()).isEqualTo(consumed ? "RECONCILED" : "QUEUED");
+        assertThat(manager.send("POST", retry, body, keys.get(result.indexOf(winner)), 200))
+            .isEqualTo(winner);
+        assertThat(events.markSent(new PaymentEvents.Claim(id, 10))).isFalse();
+        assertThat(manager.get(path).get("total").asInt()).isZero();
+        var state =
+            app.getBean(Store.class)
+                .one(
+                    "select lease_version,attempts,sent_at is not null sent from payment_event"
+                        + " where id=?",
+                    id);
+        assertThat(state.number("leaseVersion")).isEqualTo(11);
+        assertThat(state.get("sent")).isEqualTo(consumed);
+        if (!consumed) assertThat(state.number("attempts")).isZero();
+      }
+    }
+    assertThat(manager.get(f.path + "inventory").at("/items/0/onHand").asInt()).isEqualTo(88);
+    assertLedger();
   }
 }

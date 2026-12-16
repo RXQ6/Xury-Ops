@@ -1,0 +1,209 @@
+BEGIN
+SET
+SET
+ valid_size
+------------
+          1
+(1 row)
+
+INSERT 0 1
+ set_config |              set_config
+------------+--------------------------------------
+ demo       | 01a27cb3-639b-7c05-81fe-25472aa5ff1a
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1000
+Timing is on.
+INSERT 0 10000
+Time: 1269.042 ms (00:01.269)
+Time: 1.187 ms
+INSERT 0 10000
+Time: 1776.379 ms (00:01.776)
+Time: 0.384 ms
+ANALYZE
+Time: 160.572 ms
+ANALYZE
+Time: 336.433 ms
+SET
+Time: 0.281 ms
+ correct_profit
+----------------
+              1
+(1 row)
+
+Time: 96.893 ms
+ correct_customer_total
+------------------------
+                      1
+(1 row)
+
+Time: 5.475 ms
+ correct_inventory
+-------------------
+                 1
+(1 row)
+
+Time: 18.622 ms
+old_pending
+                                                      QUERY PLAN
+-----------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=21691.76..21691.77 rows=1 width=8) (actual rows=1.00 loops=1)
+   Buffers: shared hit=221
+   ->  Bitmap Heap Scan on orders  (cost=3473.91..21641.76 rows=10000 width=5) (actual rows=10000.00 loops=1)
+         Recheck Cond: (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text))
+         Filter: (tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text))
+         Heap Blocks: exact=205
+         Buffers: shared hit=221
+         ->  Bitmap Index Scan on payment_days  (cost=0.00..3471.41 rows=10000 width=0) (actual rows=10000.00 loops=1)
+               Index Cond: (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text))
+               Index Searches: 1
+               Buffers: shared hit=16
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.310 ms
+ Execution Time: 3.654 ms
+(15 rows)
+
+Time: 4.563 ms
+scoped_pending
+                                                     QUERY PLAN
+--------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=712.44..712.45 rows=1 width=8) (actual rows=1.00 loops=1)
+   Buffers: shared hit=104
+   ->  Index Scan using order_deadlines on orders  (cost=0.40..712.21 rows=90 width=0) (actual rows=100.00 loops=1)
+         Index Cond: (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text))
+         Filter: (tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text))
+         Index Searches: 1
+         Buffers: shared hit=104
+ Planning Time: 0.191 ms
+ Execution Time: 0.188 ms
+(9 rows)
+
+Time: 0.771 ms
+recent_sales
+                                                                                             QUERY PLAN
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=45973.46..46006.68 rows=200 width=68) (actual rows=14.00 loops=1)
+   Group Key: ((operating_facts.moment)::date)
+   Buffers: shared hit=6393
+   ->  Sort  (cost=45973.46..45980.89 rows=2972 width=68) (actual rows=1541.00 loops=1)
+         Sort Key: ((operating_facts.moment)::date)
+         Sort Method: quicksort  Memory: 97kB
+         Buffers: shared hit=6393
+         ->  Subquery Scan on operating_facts  (cost=3124.31..45802.02 rows=2972 width=68) (actual rows=1541.00 loops=1)
+               Buffers: shared hit=6390
+               ->  Append  (cost=3124.31..45764.87 rows=2972 width=168) (actual rows=1541.00 loops=1)
+                     Buffers: shared hit=6390
+                     ->  Nested Loop  (cost=3124.31..45692.33 rows=2968 width=141) (actual rows=1541.00 loops=1)
+                           Buffers: shared hit=6386
+                           ->  Nested Loop  (cost=3115.84..20478.43 rows=2968 width=64) (actual rows=1541.00 loops=1)
+                                 Join Filter: ((o.paid_at AT TIME ZONE s.timezone) >= (((now() AT TIME ZONE 'Asia/Shanghai'::text))::date - 13))
+                                 Rows Removed by Join Filter: 8359
+                                 Buffers: shared hit=222
+                                 ->  Index Scan using shop_pkey on shop s  (cost=0.15..8.17 rows=1 width=64) (actual rows=1.00 loops=1)
+                                       Index Cond: (id = NULLIF(current_setting('app.shop'::text, true), ''::text))
+                                       Index Searches: 1
+                                       Buffers: shared hit=2
+                                 ->  Bitmap Heap Scan on orders o  (cost=3115.69..20247.63 rows=8905 width=69) (actual rows=9900.00 loops=1)
+                                       Recheck Cond: ((shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)) AND (paid_at IS NOT NULL))
+                                       Filter: (tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text))
+                                       Heap Blocks: exact=205
+                                       Buffers: shared hit=220
+                                       ->  Bitmap Index Scan on payment_days  (cost=0.00..3113.47 rows=8905 width=0) (actual rows=9900.00 loops=1)
+                                             Index Cond: ((shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)) AND (paid_at IS NOT NULL))
+                                             Index Searches: 1
+                                             Buffers: shared hit=15
+                           ->  Aggregate  (cost=8.47..8.48 rows=1 width=32) (actual rows=1.00 loops=1541)
+                                 Buffers: shared hit=6164
+                                 ->  Bitmap Heap Scan on order_item i  (cost=4.43..8.45 rows=1 width=9) (actual rows=1.00 loops=1541)
+                                       Recheck Cond: ((shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)) AND (order_id = o.id))
+                                       Filter: (tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text))
+                                       Heap Blocks: exact=1541
+                                       Buffers: shared hit=6164
+                                       ->  Bitmap Index Scan on order_lines  (cost=0.00..4.42 rows=1 width=0) (actual rows=1.00 loops=1541)
+                                             Index Cond: ((shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)) AND (order_id = o.id))
+                                             Index Searches: 1541
+                                             Buffers: shared hit=4623
+                     ->  Subquery Scan on "*SELECT* 2"  (cost=0.30..16.40 rows=1 width=168) (actual rows=0.00 loops=1)
+                           Buffers: shared hit=1
+                           ->  Nested Loop  (cost=0.30..16.38 rows=1 width=56) (actual rows=0.00 loops=1)
+                                 Join Filter: ((r.created_at AT TIME ZONE s_1.timezone) >= (((now() AT TIME ZONE 'Asia/Shanghai'::text))::date - 13))
+                                 Buffers: shared hit=1
+                                 ->  Index Scan using refund_dates on refunds r  (cost=0.15..8.18 rows=1 width=60) (actual rows=0.00 loops=1)
+                                       Index Cond: (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text))
+                                       Filter: (tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text))
+                                       Index Searches: 1
+                                       Buffers: shared hit=1
+                                 ->  Index Scan using shop_pkey on shop s_1  (cost=0.15..8.17 rows=1 width=64) (never executed)
+                                       Index Cond: (id = NULLIF(current_setting('app.shop'::text, true), ''::text))
+                                       Index Searches: 0
+                     ->  Subquery Scan on "*SELECT* 3"  (cost=4.72..24.85 rows=1 width=168) (actual rows=0.00 loops=1)
+                           Buffers: shared hit=1
+                           ->  Nested Loop  (cost=4.72..24.83 rows=1 width=56) (actual rows=0.00 loops=1)
+                                 Buffers: shared hit=1
+                                 ->  Nested Loop  (cost=0.30..16.38 rows=1 width=76) (actual rows=0.00 loops=1)
+                                       Join Filter: ((r_1.received_at AT TIME ZONE s_2.timezone) >= (((now() AT TIME ZONE 'Asia/Shanghai'::text))::date - 13))
+                                       Buffers: shared hit=1
+                                       ->  Index Scan using refund_dates on refunds r_1  (cost=0.15..8.18 rows=1 width=76) (actual rows=0.00 loops=1)
+                                             Index Cond: (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text))
+                                             Filter: ((saleable > 0) AND (tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text)))
+                                             Index Searches: 1
+                                             Buffers: shared hit=1
+                                       ->  Index Scan using shop_pkey on shop s_2  (cost=0.15..8.17 rows=1 width=64) (never executed)
+                                             Index Cond: (id = NULLIF(current_setting('app.shop'::text, true), ''::text))
+                                             Index Searches: 0
+                                 ->  Bitmap Heap Scan on order_item i_1  (cost=4.42..8.45 rows=1 width=42) (never executed)
+                                       Recheck Cond: (id = r_1.item_id)
+                                       Filter: ((tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text)) AND (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)))
+                                       ->  Bitmap Index Scan on order_item_pkey  (cost=0.00..4.42 rows=1 width=0) (never executed)
+                                             Index Cond: (id = r_1.item_id)
+                                             Index Searches: 0
+                     ->  Subquery Scan on "*SELECT* 4"  (cost=0.16..8.21 rows=1 width=156) (actual rows=0.00 loops=1)
+                           Buffers: shared hit=1
+                           ->  Index Scan using ad_days_tenant_id_shop_id_id_key on ad_days  (cost=0.16..8.20 rows=1 width=44) (actual rows=0.00 loops=1)
+                                 Index Cond: ((tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text)) AND (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)))
+                                 Filter: ((business_date)::timestamp without time zone >= (((now() AT TIME ZONE 'Asia/Shanghai'::text))::date - 13))
+                                 Index Searches: 1
+                                 Buffers: shared hit=1
+                     ->  Subquery Scan on "*SELECT* 5"  (cost=0.16..8.21 rows=1 width=156) (actual rows=0.00 loops=1)
+                           Buffers: shared hit=1
+                           ->  Index Scan using operating_cost_tenant_id_shop_id_id_key on operating_cost  (cost=0.16..8.20 rows=1 width=44) (actual rows=0.00 loops=1)
+                                 Index Cond: ((tenant_id = NULLIF(current_setting('app.tenant'::text, true), ''::text)) AND (shop_id = NULLIF(current_setting('app.shop'::text, true), ''::text)))
+                                 Filter: ((business_date)::timestamp without time zone >= (((now() AT TIME ZONE 'Asia/Shanghai'::text))::date - 13))
+                                 Index Searches: 1
+                                 Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=92
+ Planning Time: 3.509 ms
+ Execution Time: 31.829 ms
+(93 rows)
+
+Time: 38.591 ms
+CREATE VIEW
+Time: 5.255 ms
+SELECT 90
+Time: 90.608 ms
+ correct_rollup
+----------------
+              1
+(1 row)
+
+Time: 0.789 ms
+                                       QUERY PLAN
+-----------------------------------------------------------------------------------------
+ Seq Scan on day_trial  (cost=0.00..19.45 rows=140 width=68) (actual rows=14.00 loops=1)
+   Filter: (d >= (((now() AT TIME ZONE 'Asia/Shanghai'::text))::date - 13))
+   Rows Removed by Filter: 76
+   Buffers: local hit=1
+ Planning Time: 0.043 ms
+ Execution Time: 0.117 ms
+(6 rows)
+
+Time: 0.954 ms
+ROLLBACK
+Time: 0.884 ms

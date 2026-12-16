@@ -59,6 +59,31 @@ prove("one winner per version", version >= 1, Not(And(first, second)))
 prove("one eligible writer commits", And(version >= 1, expected == version,
       Or(eligible1, eligible2)), If(second, after+1, after) == version+1)
 
+# JAVA-02: each operation linearizes at a locked row; aborted writes leave no delta.
+admins = Ints("admins")[0]
+def remove_admin(count):
+    return If(count > 1, count-1, count)
+prove("two serialized removals preserve a manager", admins >= 1,
+      remove_admin(remove_admin(admins)) >= 1)
+done, authorized1, authorized2 = Bools("received authorized1 authorized2")
+take1 = And(Not(done), authorized1)
+take2 = And(Not(Or(done, take1)), authorized2)
+delta = If(take1, a, 0) + If(take2, b, 0)
+prove("two receipts cannot restore twice", And(q > 0, a >= 0, a <= q, b >= 0, b <= q),
+      And(delta >= 0, delta <= q, Not(And(take1, take2))))
+member, grant, same_kind, manager, self_review, replay = Bools(
+    "member grant same_kind manager self_review replay")
+may_vote = And(member, Or(manager, And(grant, same_kind)))
+decision = And(may_vote, Not(replay), Not(self_review))
+prove("no new self decision", self_review, Not(decision))
+prove("revocation blocks replay and fresh decisions", And(Not(manager), Not(grant)),
+      Not(Or(decision, And(may_vote, replay))))
+
+s=Solver()
+s.add(admins > 1, admins-2 == 0)
+assert s.check()==sat
+print("SAT two removals using stale admin counts:",s.model())
+
 # Find witnesses for two tempting but incorrect designs.
 s=Solver()
 s.add(h==1,r==0,q==1,h-r>=q,r+q+q>h)
@@ -68,3 +93,29 @@ s=Solver()
 s.add(c==10000,n==3,((2*c+n)/(2*n))*n!=c)
 assert s.check()==sat
 print("SAT independently rounded thirds lose a cent:",s.model())
+
+# JAVA-03. Demand is measured in fourteenths of a unit, with integer stock.
+demand, stock, inbound, delivered = Ints("demand available timely delivered")
+def replenish(d, a, t):
+    gap = (d+13)/14 - a - t
+    return If(gap > 0, gap, 0)
+
+domain = And(demand >= 0, stock >= 0, inbound >= 0)
+suggested = replenish(demand, stock, inbound)
+supply = stock + inbound + suggested
+prove("replenishment covers demand", domain, And(suggested >= 0, 14*supply >= demand))
+prove("minimal whole replenishment", And(domain, suggested > 0), 14*(supply-1) < demand)
+prove("delivery never double counted", And(domain, delivered >= 0, delivered <= inbound),
+      suggested == replenish(demand, stock+delivered, inbound-delivered))
+prove("merged quantity remains valid", And(a > 0, b > 0, a <= 1000000000-b),
+      And(a+b > 0, a+b <= 1000000000))
+
+# Recovery advances the fencing token before a new claim. Resetting it would
+# let a delayed writer acknowledge an unrelated attempt with the same number.
+old, last, claims = Ints("old_token last_token subsequent_claims")
+prove("recovery fences every stale acknowledgement",
+      And(old>0, old<=last, claims>=0), old < last+1+claims)
+s=Solver()
+s.add(old==1, last==10, claims==1, old==0+claims)
+assert s.check()==sat
+print("SAT resetting a lease token permits stale acknowledgement:",s.model())

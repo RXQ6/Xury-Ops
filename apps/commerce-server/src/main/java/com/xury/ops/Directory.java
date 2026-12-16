@@ -22,8 +22,9 @@ class Directory {
   @GetMapping("/shops")
   List<Row> shops(Principal p) {
     return db.all(
-        "select s.*,m.role from shop s join shop_member m on m.shop_id=s.id where m.user_id=? and"
-            + " m.active order by s.id",
+        "select s.*,m.role from shop s join shop_member m on m.shop_id=s.id join tenant_member t on"
+            + " t.tenant_id=m.tenant_id and t.user_id=m.user_id where not t.platform and"
+            + " m.user_id=? and m.active order by s.id",
         db.actor(p));
   }
 
@@ -130,35 +131,57 @@ class Directory {
     require(
         List.of("admin", "operator", "finance", "inventory", "ads").contains(role), "INVALID_ROLE");
     if (id == null) {
-      in.fields("userId role");
+      in.fields("userId role canApprove");
       String user = in.text("userId");
       eligible(tenant, user);
       return db.one(
-          "insert into shop_member(tenant_id,shop_id,user_id,role) values(?,?,?,?) returning"
-              + " *,user_id as id",
+          "insert into shop_member(tenant_id,shop_id,user_id,role,can_approve) values(?,?,?,?,?)"
+              + " returning *,user_id as id",
           tenant,
           shop,
           user,
-          role);
+          role,
+          delegation(in, role, true, false));
     }
-    in.fields("role active version");
+    in.fields("role active version canApprove");
     var current =
         db.one("select * from shop_member where shop_id=? and user_id=? for update", shop, id);
     in.version(current);
     var active = in.data().get("active");
     require(active instanceof Boolean, "ACTIVE_REQUIRED");
+    if (Boolean.TRUE.equals(active)) eligible(tenant, id);
+    boolean grant =
+        delegation(
+            in,
+            role,
+            (boolean) active,
+            role.equals(current.str("role")) && Boolean.TRUE.equals(current.get("canApprove")));
     var result =
         db.one(
-            "update shop_member set active=?,role=?,version=version+1 where shop_id=? and user_id=?"
-                + " returning *,user_id as id",
+            "update shop_member set active=?,role=?,can_approve=?,version=version+1 where shop_id=?"
+                + " and user_id=? returning *,user_id as id",
             active,
             role,
+            grant,
             shop,
             id);
     check(
-        !db.all("select 1 from shop_member where shop_id=? and active and role='admin'", shop)
+        !db.all(
+                "select 1 from shop_member m join account a on a.id=m.user_id join tenant_member t"
+                    + " using(tenant_id,user_id) where m.shop_id=? and m.active and a.active and"
+                    + " not t.platform and m.role='admin'",
+                shop)
             .isEmpty(),
         "LAST_ADMIN");
     return result;
+  }
+
+  private static boolean delegation(Input in, String role, boolean active, boolean previous) {
+    boolean eligible = active && (role.equals("inventory") || role.equals("ads"));
+    Object value = in.data().getOrDefault("canApprove", eligible && previous);
+    require(
+        value instanceof Boolean && (eligible || Boolean.FALSE.equals(value)),
+        "INVALID_APPROVAL_GRANT");
+    return Boolean.TRUE.equals(value);
   }
 }

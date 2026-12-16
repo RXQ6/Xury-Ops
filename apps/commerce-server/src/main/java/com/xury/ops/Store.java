@@ -41,18 +41,19 @@ record Store(JdbcTemplate jdbc, ObjectMapper json) {
     return scalar("select id from account where id=? and active", p.getName());
   }
 
-  String enter(String shop, Principal p) {
+  Access enter(String shop, Principal p) {
     String actor = actor(p);
     var m =
         one(
             """
-            select m.tenant_id as tenant,m.role from shop_member m
-            where m.shop_id=? and m.user_id=? and active for share
+            select m.tenant_id as tenant,m.role,m.can_approve from shop_member m
+            join tenant_member t using(tenant_id,user_id)
+            where m.shop_id=? and m.user_id=? and m.active and not t.platform for share of m
             """,
             shop,
             actor);
     scope(m.str("tenant"), shop, actor);
-    return m.str("role");
+    return new Access(m.str("role"), Boolean.TRUE.equals(m.get("canApprove")));
   }
 
   // A concurrent INSERT waits for the first transaction. Its committed result is then visible.
@@ -113,7 +114,7 @@ record Store(JdbcTemplate jdbc, ObjectMapper json) {
     return v;
   }
 
-  private static String hash(String text) {
+  static String hash(String text) {
     try {
       return HexFormat.of()
           .formatHex(

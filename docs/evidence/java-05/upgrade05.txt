@@ -1,0 +1,17 @@
+ version | success
+---------+---------
+ 9       | t
+ 8       | t
+ 7       | t
+(3 rows)
+
+  source  | count
+----------+-------
+ BASELINE |     1
+ INSERT   |     2
+(2 rows)
+
+ missing_baseline
+------------------
+                0
+(1 row)

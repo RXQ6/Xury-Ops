@@ -27,8 +27,12 @@ class Metrics {
       @PathVariable String shop,
       @PathVariable String metric,
       @RequestParam(defaultValue = "week") String window,
+      @RequestParam(required = false) Integer leadDays,
+      @RequestParam(defaultValue = "0") int safetyDays,
       @RequestParam(required = false) LocalDate asOf) {
-    String role = db.enter(shop, p);
+    Access access = db.enter(shop, p);
+    if (!Set.of("ads", "inventory-risk", "sales").contains(metric)) throw missing();
+    allow(access.reads(metric));
     var zone = db.scalar("select timezone from shop where id=?", shop);
     int days =
         switch (window) {
@@ -40,10 +44,17 @@ class Metrics {
     var start = end.minusDays(days);
     if (metric.equals("inventory-risk")) {
       require(asOf == null && window.equals("week"), "LIVE_ONLY");
-      return risks.current();
+      require(
+          (leadDays == null || leadDays > 0 && leadDays <= 365)
+              && safetyDays >= 0
+              && safetyDays <= 365,
+          "INVALID_HORIZON");
+      var today = end.minusDays(1);
+      return risks.current(today, leadDays == null ? null : today.plusDays(leadDays)).stream()
+          .map(r -> r.advise(leadDays, safetyDays))
+          .toList();
     }
     if (metric.equals("ads")) {
-      allow(!role.equals("inventory"));
       return db.one(
           """
           select sum(spend) spend,sum(revenue) attributed_revenue,
@@ -55,8 +66,6 @@ class Metrics {
           start,
           end);
     }
-    if (!metric.equals("sales")) throw missing();
-    allow(Browse.financial(role) || role.equals("operator"));
     var daily =
         db.all(
             """
@@ -75,26 +84,37 @@ class Metrics {
             end,
             start.minusDays(days),
             end);
-    boolean financial = Browse.financial(role);
+    boolean financial = access.financial();
     var previous = period(daily.subList(0, days), financial);
     var current = period(daily.subList(days, days * 2), financial);
-    return Map.of(
-        "asOf",
-        end.minusDays(1).toString(),
-        "timezone",
-        zone,
-        "currency",
-        "CNY",
-        "metricVersion",
-        "1",
-        "current",
-        current,
-        "previous",
-        previous,
-        "daily",
-        daily,
-        "operations",
-        db.one("select count(*) filter(where status='PENDING_PAYMENT') as pending from orders"));
+    String integrity =
+        !financial
+            ? "RESTRICTED"
+            : (current.get("cost") == null || previous.get("cost") == null)
+                ? "MISSING_COST"
+                : "COMPLETE";
+    Row output = new Row();
+    output.put("asOf", end.minusDays(1).toString());
+    output.put("timezone", zone);
+    output.put("currency", "CNY");
+    output.put("metricVersion", "1");
+    output.put("interval", Map.of("start", start, "endExclusive", end));
+    output.put("comparison", Map.of("start", start.minusDays(days), "endExclusive", start));
+    output.put("integrity", integrity);
+    output.put("current", current);
+    output.put("previous", previous);
+    output.put("daily", daily);
+    // Hash only the caller's visible series. Live operations and the read time are independent.
+    output.put(
+        "dataVersion",
+        Store.hash(db.json().writeValueAsString(List.of(shop, zone, "1", integrity, daily))));
+    var live =
+        db.one(
+            "select count(*) pending, transaction_timestamp() sampled_at from orders where"
+                + " status='PENDING_PAYMENT'");
+    output.put("dataAsOf", live.get("sampledAt"));
+    output.put("operations", live);
+    return output;
   }
 
   static Row period(List<Row> rows, boolean financial) {

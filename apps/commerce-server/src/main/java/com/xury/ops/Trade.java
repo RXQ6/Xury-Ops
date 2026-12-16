@@ -8,10 +8,17 @@ import java.util.*;
 record Trade(Store db) {
   record Line(Row sku, int quantity, BigDecimal price) {}
 
+  static int combine(int prior, int extra) {
+    require(prior > 0 && extra > 0 && prior <= 1_000_000_000 - extra, "INVALID_quantity");
+    return prior + extra;
+  }
+
   Row place(Input in) {
     in.fields("customerId items promotionId");
-    var customer =
-        db.scalar("select id from customers where id=? and status='ACTIVE'", in.text("customerId"));
+    String customer = in.text("customerId");
+    check(
+        db.scalar("select status from customers where id=? for share", customer).equals("ACTIVE"),
+        "CUSTOMER_INACTIVE");
     var raw = in.data().get("items");
     require(
         raw instanceof List<?> items && !items.isEmpty() && items.size() <= 100, "INVALID_ITEMS");
@@ -20,7 +27,7 @@ record Trade(Store db) {
       require(entry instanceof Map<?, ?>, "INVALID_ITEM");
       Input item = new Input(db.json().convertValue(entry, Row.class));
       item.fields("skuId quantity");
-      quantities.merge(item.text("skuId"), item.positive("quantity"), Math::addExact);
+      quantities.merge(item.text("skuId"), item.positive("quantity"), Trade::combine);
     }
     var lines = new ArrayList<Line>();
     BigDecimal original = BigDecimal.ZERO;
@@ -28,11 +35,16 @@ record Trade(Store db) {
       Row row =
           db.one(
               """
-              select s.*,i.id as stock from skus s join products p on p.id=s.product_id
-              join inventory i on i.sku_id=s.id where s.id=? and s.status='ACTIVE' and p.status='ACTIVE'
-              for share of s,p
+              select s.*,i.id as stock,p.status product_status,c.status category_status from skus s join products p on p.id=s.product_id join categories c on c.id=p.category
+              join inventory i on i.sku_id=s.id where s.id=?
+              for share of s,p,c
               """,
               sku);
+      check(
+          row.is("ACTIVE")
+              && "ACTIVE".equals(row.get("productStatus"))
+              && "ACTIVE".equals(row.get("categoryStatus")),
+          "SKU_UNAVAILABLE");
       int quantity = quantities.get(sku);
       BigDecimal amount = row.decimal("price").multiply(BigDecimal.valueOf(quantity));
       original = original.add(amount);

@@ -1,0 +1,24 @@
+2026-12-16T10:04:56.863+08:00  INFO [requestId=] 3296 --- [xury-commerce] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 7 migrations to schema "public", now at version v7 (execution time 00:00.479s)
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 24.44 s -- in com.xury.ops.CommerceITTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in com.xury.ops.ServerTest
+checks = 100                  | # of not rejected calls
+checks = 200                  | # of not rejected calls
+checks = 10                   | # of not rejected calls
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.492 s -- in com.xury.ops.AccessTest
+checks = 4                    | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 45                   | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.507 s -- in com.xury.ops.InvariantTest
+checks = 1                    | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+checks = 1000                 | # of not rejected calls
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.131 s -- in com.xury.ops.TradePropertiesTest
+[INFO] Tests run: 27, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  42.041 s
+[INFO] Finished at: 2026-12-16T10:05:15+08:00

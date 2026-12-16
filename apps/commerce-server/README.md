@@ -4,6 +4,28 @@
 
 [测试记录](../../docs/backend/VERIFICATION.md) · [正式 HTTP 契约](../../packages/contracts/commerce.openapi.yaml) · [任务规格](../../docs/specs/JAVA-01.md)
 
+## JAVA-02 门店权限
+
+[实施规格](../../docs/specs/JAVA-02.md)适用于 V7 迁移后的数据库。平台账号按租户建店，经营接口按当前店铺的成员身份重新授权。店长在成员创建及修改请求中可选填 `canApprove`。库存人员只可获授补货审批，广告人员只可获授预算审批。停用会清除授权，换角色时须显式重新授权。审批人不能是提案人，执行和核对由店长负责。
+
+库存人员通过原有退款列表、详情和验收路径获取 `ReceivingWork`。该视图只含工作单 ID、版本、状态、SKU、仓库、数量、可售数、验收时间。列表参数仅支持 page、pageSize 和 status。运营可申请退款，不能验收。客户端遇到权限变化后应重新读取当前店铺状态。
+
+全局账号停启与凭据更新保留在数据库管理端。变更 active 或 password_hash 会清除已有 JDBC 会话。停用全局账号前，先为其独自管理的每家店铺增加有效管理员。店铺成员停用只影响该店铺。
+
+## JAVA-03 至 JAVA-05
+
+V8 为已有 SKU 记录一条迁移时点的价格基线。V9 保留支付事件的原有租约序号，另计尝试次数。进入已有数据库前先备份。在服务目录执行下文命令。全部路径使用 `/api/v1/shops/{shopId}` 前缀。
+
+| 接口 | 约定 |
+|---|---|
+| PATCH customers/{id} | 店长、运营可修改名称、联系方式及 ACTIVE / INACTIVE。停用后禁止创建新单，仍允许已有订单售后 |
+| GET skus/{id}/prices | 按版本倒序分页，成本仅店长和财务可见。BASELINE 为迁移基线，INSERT 为创建，UPDATE 为价格或成本变更 |
+| PATCH purchase-tasks/{id} | 库存或店长编辑待入库任务，expectedDate 是店铺日期，传 null 取消。不能修改采购数量或在验收后重排 |
+| GET metrics/inventory-risk | leadDays 1–365，safetyDays 0–365。按近 14 天销量，建议量仅抵扣当前至提前期截止日内的预计到货。逾期、日期未知或缺提前期的待入库计入 uncertain，已知迟到计入 late。无销量或缺提前期返回空建议。此结果仅供参考 |
+| GET metrics/sales | interval、comparison 使用左闭右开日期。dataVersion 是脱敏后可见序列的哈希，dataAsOf 为事务时间。实时 operations 不属于历史版本。integrity 区分 COMPLETE、RESTRICTED 和 MISSING_COST |
+| GET delivery-failures | 仅店长可查本店已用完 10 次发送机会且租约已过期的未确认事件 |
+| POST delivery-failures/{id}/actions/retry | 店长核实故障已解除并提交 version 和 reason。已消费返回 RECONCILED，其他返回 QUEUED。使用原事件 ID，等待正常发送器处理。该接口不重做付款或改变库存 |
+
 ## 本机启动
 
 在本目录执行，使用 JDK 21、Docker Desktop 的 Linux 引擎和 Python 3.12。Maven Wrapper 版本为 3.9.14。默认 Maven 测试需要 Docker，或者将 PG_BIN 指向本机 PostgreSQL 18 的 bin 目录。测试会在 target 下创建全新临时库并在结束时关闭。禁止用业务数据做测试。
@@ -13,6 +35,7 @@
 python -m pip install -r verification/requirements.txt
 python -B verification/invariants.py
 python -B verification/contract.py
+python -B verification/check_contract.py
 ```
 
 首次使用一次性开发库时生成随机口令。不要覆盖已有 .env。后续启动沿用同一 .env 和卷。不要把 .env 提交到 Git。
@@ -29,6 +52,7 @@ docker compose up --build -d
 curl.exe --retry 30 --retry-all-errors --retry-delay 2 --max-time 5 -fsS http://127.0.0.1:8080/actuator/health
 if ($LASTEXITCODE) { throw 'API 未就绪，请检查 docker compose logs api' }
 docker compose exec -T -e XURY_DEMO_PASSWORD db psql -v ON_ERROR_STOP=1 -U postgres -d xury_commerce -f /opt/demo.sql
+# 在未启用 RocketMQ 的一次性库中运行。脚本会模拟本次测试订单的事件发送耗尽。
 python -B verification/routes.py
 ```
 
@@ -56,6 +80,19 @@ Get-Content verification/index.sql | docker compose exec -T db psql -v ON_ERROR_
 # 仅停止本项目，不删除数据卷
 docker compose @stack stop
 ```
+
+## 隔离压测
+
+只使用可丢弃的本地 Compose 环境。mixed.js 会产生真实的测试订单、取消流水和审计记录。把 XURY_TEST_SHOP 设为本轮 routes.py 第一条 PASS 末尾的店铺 ID。以下命令沿用上文默认项目名。测试结束应检查新建订单全部取消、库存与流水相符、预占与待支付订单数量相符。
+
+```powershell
+$env:XURY_TEST_RUN = [guid]::NewGuid().ToString('N')
+docker run --rm --network xury-commerce_default --env XURY_DEMO_PASSWORD --env XURY_TEST_SHOP --env XURY_TEST_RUN --volume "${PWD}/verification:/tests:ro" grafana/k6:0.57.0 run /tests/mixed.js
+Get-Content verification/rollup.sql | docker compose exec -T db psql -X -v "shop=$env:XURY_TEST_SHOP" -U postgres -d xury_commerce
+Get-Content verification/scale.sql | docker compose exec -T db psql -X -v n=1000 -U postgres -d xury_commerce
+```
+
+scale.sql 接受 1000、10000、100000、1000000。使用真实表与约束，装载后用应用角色和默认计划器查询。事务回滚保留业务数据，但 WAL、文件占用和统计信息会受到影响。百万档应独占测试库，并预留足够磁盘和时间。该脚本只建订单、订单行等查询样本，不模拟所有支付消息与流水。rollup.sql 通过临时表验证迟到费用补录及按日重建，在线查询仍读取事实视图。
 
 ## 数据边界
 

@@ -4,7 +4,7 @@
   display: grid;
   grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--assistant-width);
   min-height: 100dvh;
-  background: var(--background);
+  background: transparent;
   transition: grid-template-columns .32s cubic-bezier(.22, 1, .36, 1);
 }
 .shell[data-resizing="true"] { transition: none; }
@@ -19,7 +19,13 @@
   display: flex;
   flex-direction: column;
   background: var(--rail);
-  border-right: 1px solid var(--border);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-right: 1px solid var(--glass-divider);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.55);
+}
+.dark .rail {
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.04);
 }
 
 .brand, .brand-link, .rail-group a, .identity, .workspace-top, .quick-trigger, .module-tabs {
@@ -77,14 +83,14 @@
 .rail-group svg { stroke-width: 1.75; color: var(--muted-foreground); flex-shrink: 0; }
 .rail-group a:hover, .identity:hover { background: color-mix(in srgb, var(--muted) 90%, transparent); color: var(--foreground); }
 .rail-group a[aria-current] {
-  background: var(--card);
+  background: var(--glass-pill-active);
   color: var(--foreground);
-  font-weight: 600;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 0 0 1px color-mix(in srgb, var(--border) 90%, transparent);
+  font-weight: 620;
+  box-shadow: var(--glass-specular), 0 6px 16px -8px rgba(79, 70, 229, 0.28), 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 .dark .rail-group a[aria-current] {
-  background: var(--muted);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, rgba(129, 140, 248, 0.16), rgba(99, 102, 241, 0.07));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 0 1px rgba(129, 140, 248, 0.24), 0 8px 20px -10px rgba(99, 102, 241, 0.45);
 }
 .rail-group a[aria-current]::before {
   content: "";
@@ -120,8 +126,8 @@
   align-items: center;
   gap: 6px;
   padding: 10px 10px 10px 12px;
-  border-top: 1px solid var(--border);
-  background: var(--rail);
+  border-top: 1px solid var(--glass-divider);
+  background: transparent;
   flex-shrink: 0;
 }
 .identity {
@@ -194,13 +200,19 @@
   position: sticky;
   top: 0;
   z-index: 5;
-  height: 52px;
+  height: 54px;
   padding-inline: 18px;
   gap: 7px;
   font-size: 13px;
-  background: color-mix(in srgb, var(--background) 86%, var(--card));
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border);
+  background: rgba(250, 252, 255, 0.62);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border-bottom: 1px solid var(--glass-divider);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.65), 0 4px 18px -14px rgba(15, 23, 42, 0.16);
+}
+.dark .workspace-top {
+  background: rgba(10, 12, 19, 0.62);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.03), 0 8px 24px -16px rgba(0, 0, 0, 0.72);
 }
 .workspace-top button, .workspace-top a { color: var(--muted-foreground); }
 .workspace-top .ui-button[data-kind="primary"] { color: var(--primary-foreground); }
@@ -232,17 +244,17 @@
 
 .quick-trigger {
   gap: 7px;
-  height: 31px;
-  width: clamp(140px, 18vw, 240px);
+  height: 33px;
+  width: clamp(148px, 19vw, 256px);
   min-width: 0;
   flex-shrink: 1;
-  padding: 0 7px 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
+  padding: 0 7px 0 11px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--glass-chip-bg);
   font-size: 12px;
   color: var(--muted-foreground);
-  box-shadow: var(--lift);
+  box-shadow: var(--glass-specular), 0 2px 6px -3px rgba(15, 23, 42, 0.08);
   overflow: hidden;
   white-space: nowrap;
 }
@@ -272,27 +284,51 @@
   width: 100%;
   max-width: 1480px;
   margin-inline: auto;
-  padding: 18px clamp(14px, 1.8vw, 24px) 32px;
+  padding: 14px clamp(14px, 1.8vw, 24px) 28px;
   font-size: 13.5px;
 }
 
 .module-tabs {
-  margin: 0 0 16px;
-  gap: 20px;
-  border-bottom: 1px solid var(--border);
-  overflow: auto;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  margin: 0 0 12px;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 13px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-track);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 0 rgba(255, 255, 255, 0.7);
+  overflow-x: auto;
+  scrollbar-width: none;
   white-space: nowrap;
 }
+.dark .module-tabs {
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.38), 0 0 0 0.5px rgba(255, 255, 255, 0.05);
+}
+.module-tabs::-webkit-scrollbar { display: none; }
 .module-tabs a {
   font-size: 13px;
-  padding: 0 2px 9px;
-  border-bottom: 2px solid transparent;
+  font-weight: 520;
+  padding: 6px 13px;
+  border-radius: 9px;
+  border: 1px solid transparent;
   color: var(--muted-foreground);
+  transition: color .16s ease, background-color .18s var(--ease-out), box-shadow .18s var(--ease-out), border-color .16s ease;
 }
-.module-tabs a.active {
-  border-color: var(--emphasis);
-  font-weight: 600;
+.module-tabs a:hover {
   color: var(--foreground);
+  background: rgba(255, 255, 255, 0.42);
+}
+.dark .module-tabs a:hover { background: rgba(255, 255, 255, 0.06); }
+.module-tabs a.active {
+  border-color: var(--glass-border-strong);
+  background: var(--glass-pill-active);
+  font-weight: 630;
+  color: var(--foreground);
+  box-shadow: var(--glass-specular), 0 4px 12px -5px rgba(15, 23, 42, 0.14), 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
 @media (min-width: 768px) {
@@ -320,10 +356,10 @@
 }
 @media (max-width: 767px) {
   .shell { display: block; }
-  .rail { display: none; position: fixed; inset: 52px auto 0 0; width: min(264px, 85%); height: calc(100dvh - 52px); }
+  .rail { display: none; position: fixed; inset: 54px auto 0 0; width: min(264px, 85%); height: calc(100dvh - 54px); background: var(--glass-bg-strong); }
   .menu-open .rail { display: flex; }
-  .menu-shade { position: fixed; inset: 52px 0 0; background: #0f172a52; z-index: 5; }
+  .menu-shade { position: fixed; inset: 54px 0 0; background: rgba(15, 23, 42, 0.34); backdrop-filter: blur(4px); z-index: 5; }
   .page-content { padding: 14px 12px 26px; }
-  .module-tabs { gap: 16px; }
+  .module-tabs { gap: 3px; }
   .workspace-top { gap: 2px; }
 }

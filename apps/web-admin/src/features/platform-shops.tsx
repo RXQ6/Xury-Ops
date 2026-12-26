@@ -41,16 +41,16 @@ function PlatformList({tenantId,authorizedShops}:{tenantId:string;authorizedShop
   const [q,setQ]=useState('');
   const [page,setPage]=useState(1);
   const query=useQuery({queryKey:['platform','shops',tenantId,q,page],queryFn:({signal})=>getJson<PlatformPage<PlatformShop>>(platformTenantPath(tenantId)+'/shops?'+new URLSearchParams({q,page:String(page),pageSize:'8'}),signal)});
-  return <section className={panelClass}>
-    <div className="p-3"><Input aria-label="搜索平台店铺" placeholder="搜索店铺名称或编码" value={q} onChange={event=>{setQ(event.target.value);setPage(1);}}/></div>
+  return <section className={panelClass+' overflow-hidden'}>
+    <div className="crystal-toolbar"><Input aria-label="搜索平台店铺" className="w-64 max-w-full rounded-full" placeholder="搜索店铺名称或编码" value={q} onChange={event=>{setQ(event.target.value);setPage(1);}}/></div>
     {query.isPending&&<PageState kind="loading" message="正在读取店铺…"/>}
     {query.isError&&<PageState kind="error" message={query.error.message} retry={()=>void query.refetch()}/>}
     {query.data?.items.length===0&&<PageState kind="empty" message="当前没有匹配的店铺。"/>}
-    {!!query.data?.items.length&&<div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-left text-[13px]">
-      <thead className="border-y border-border bg-muted text-xs text-muted-foreground"><tr>{['店铺','编码','首任管理员','状态','操作'].map(label=><th scope="col" key={label} className="px-3 py-2">{label}</th>)}</tr></thead>
-      <tbody className="divide-y divide-border">{query.data.items.map(shop=><tr key={shop.id}>
-        <td className="px-3 py-2.5 font-medium">{shop.name}</td><td className="px-3 py-2.5">{shop.code}</td><td className="px-3 py-2.5">{shop.initialAdminName}</td>
-        <td className="px-3 py-2.5"><Status value="启用"/></td><td className="px-3 py-2.5">{authorizedShops.some(item=>item.id===shop.id)?<Link className="text-emphasis hover:underline" to={'/shops/'+shop.id+'/overview'}>进入店铺</Link>:<span className="text-muted-foreground">—</span>}</td>
+    {!!query.data?.items.length&&<div className="overflow-x-auto"><table className="crystal-table">
+      <thead><tr>{['店铺','编码','首任管理员','状态','操作'].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead>
+      <tbody>{query.data.items.map(shop=><tr key={shop.id}>
+        <td className="font-medium">{shop.name}</td><td><span className="crystal-code">{shop.code}</span></td><td>{shop.initialAdminName}</td>
+        <td><Status value="启用"/></td><td>{authorizedShops.some(item=>item.id===shop.id)?<Link className="font-medium text-emphasis hover:underline" to={'/shops/'+shop.id+'/overview'}>进入店铺</Link>:<span className="text-muted-foreground">—</span>}</td>
       </tr>)}</tbody>
     </table></div>}
     {query.data&&<Pagination total={query.data.total} page={page} pageSize={query.data.pageSize} onChange={setPage}/>}

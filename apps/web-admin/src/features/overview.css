@@ -53,9 +53,11 @@
   gap: 4px;
   text-align: left;
   padding: 12px 13px 0;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 13px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--card-shadow);
   transition: transform .22s cubic-bezier(.22, 1, .36, 1), border-color .18s ease, box-shadow .22s ease, background-color .18s ease;
   animation: waveLift .42s cubic-bezier(.22, 1, .36, 1) both;
@@ -128,11 +130,13 @@
 
 /* Card surfaces */
 .trend-panel, .side-card, .daily-panel, .signals-legacy {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 17px;
   min-width: 0;
-  box-shadow: var(--card-shadow);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-specular), var(--glass-shadow);
 }
 
 /* Stay 2-column Bento even at 1440px with BOTH left rail (192) & right assistant (316) open (~884px content)! */

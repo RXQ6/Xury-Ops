@@ -14,6 +14,7 @@ import { modules } from '../features/business-config';
 import type { Scope } from '../features/business-pages';
 import { AssistantDrawer, DEFAULT_ASSISTANT_WIDTH, type PendingPrompt } from './assistant-drawer';
 import { XuryLauncher } from './xury-launcher';
+import { ShopSettings } from '../features/shop-settings';
 import { Notices } from './notices';
 import { QuickSearch } from './quick-search';
 import { navigation } from './navigation';
@@ -145,7 +146,15 @@ export function Workspace({
         ? '经营调查'
         : section.startsWith('analytics')
           ? '经营分析'
-          : '经营概览');
+          : section.startsWith('governance/runs/')
+            ? '运行诊断'
+            : section.startsWith('governance/runs')
+              ? '运行审计'
+              : section.startsWith('governance')
+                ? '治理'
+                : section.startsWith('settings/shop')
+                  ? '店铺设置'
+                  : '经营概览');
   const scope: Scope = { shopId: shop.id, profile: scopedProfile };
   const activeSection = (to: string) => {
     if (to === 'governance/notices') return section.startsWith(to);
@@ -421,32 +430,21 @@ export function Workspace({
               <Route
                 path="settings/shop"
                 element={
-                  <>
-                    <PageHeading title="店铺设置">
-                      <Button asChild>
-                        <Link to="/shops">选择其他店铺</Link>
-                      </Button>
-                      <Button onClick={signOut}>退出演示会话</Button>
-                    </PageHeading>
-                    <div className={panelClass + ' p-4 text-sm'}>
-                      <dl className="grid gap-4 sm:grid-cols-3">
-                        <div>
-                          <dt className="text-muted-foreground">店铺</dt>
-                          <dd>{shop.name}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-muted-foreground">当前演示角色</dt>
-                          <dd>{roleNames[effectiveRole]}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-muted-foreground">业务时区</dt>
-                          <dd>
-                            {shop.timezone ?? 'Asia/Shanghai'} · {shop.currency ?? 'CNY'}
-                          </dd>
-                        </div>
-                      </dl>
-                    </div>
-                  </>
+                  <ShopSettings
+                    shop={shop}
+                    profile={scopedProfile}
+                    effectiveRole={effectiveRole}
+                    dark={dark}
+                    onToggleTheme={toggleTheme}
+                    collapsed={collapsed}
+                    onSetCollapsed={(next) => {
+                      localStorage.setItem('xury-rail', next ? 'compact' : 'full');
+                      setCollapsed(next);
+                    }}
+                    assistantOpen={assistantOpen}
+                    onSetAssistantOpen={toggleAssistant}
+                    onSignOut={signOut}
+                  />
                 }
               />
               <Route path="*" element={<Missing entry={base + '/overview'} title="找不到该页面" />} />

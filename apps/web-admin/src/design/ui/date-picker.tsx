@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { FieldPopover } from './popover';
 import { FormValue } from './select';
 import { Button } from './button';
@@ -23,11 +23,19 @@ export function DatePicker({label,name,defaultValue,required}:{
   const [button,setButton]=useState<HTMLButtonElement|null>(null);
   const [cursor,setCursor]=useState(new Date());
   const dayRef=useRef<HTMLButtonElement>(null);
+  const focusPending=useRef(false);
   const month=cursor.getMonth();
   const year=cursor.getFullYear();
   const offset=(new Date(year,month,1).getDay()+6)%7;
   const length=new Date(year,month+1,0).getDate();
   const today=iso(new Date());
+
+  useEffect(()=>{
+    if(focusPending.current && open) {
+      focusPending.current=false;
+      dayRef.current?.focus();
+    }
+  },[cursor,open]);
 
   function change(next:string) {
     setValue(next);
@@ -41,8 +49,8 @@ export function DatePicker({label,name,defaultValue,required}:{
     else if(event.key==='PageUp'||event.key==='PageDown') day=moveMonth(day,event.key==='PageUp'?-1:1);
     else return;
     event.preventDefault();
+    focusPending.current=true;
     setCursor(day);
-    requestAnimationFrame(()=>dayRef.current?.focus());
   }
   return <div className="grid min-w-0 gap-1.5 text-[13px]">
     <span className="font-medium">{label}</span>

@@ -12,20 +12,25 @@ import {modules, type Field} from '../business-config';
 
 import {apiPath, pagePath, itemPath, businessQuery, refreshShop, type Props} from './records';
 import {FieldControl, readForm} from './form';
-import {BusinessList, valueCell} from './list';
+import {BusinessList, moduleMeta, valueCell} from './list';
+import {ProductHero} from './product-preview';
 
 function OrderTimeline({record}:{record:BusinessRecord}) {
   const steps=record.status==='已取消'?['待支付','已取消']:['待支付','已支付','已履约'];
   const index=steps.indexOf(String(record.status));
-  return <section className={panelClass+' mb-4 p-4'} aria-label="订单进度">
-    <ol className="flex items-center gap-2 text-xs">
-      {steps.map((step,i)=><li key={step} className={'flex flex-1 items-center gap-2 '+(i<=index?'text-emphasis':'text-muted-foreground')}>
-        <i className={'size-2 rounded-full '+(i<=index?'bg-emphasis':'bg-border')}/>
+  return <section className={panelClass+' mb-4 p-5'} aria-label="订单进度">
+    <ol className="flex items-center gap-2.5 text-xs">
+      {steps.map((step,i)=><li key={step} className={'flex flex-1 items-center gap-2.5 '+(i<=index?'font-semibold text-emphasis':'text-muted-foreground')}>
+        <i className="crystal-step-dot" data-done={i<=index} aria-hidden/>
         {i===index?'当前 · ':''}{step}
-        {i<steps.length-1&&<span className="flex-1 border-b border-border"/>}
+        {i<steps.length-1&&<span className="crystal-step-line" data-done={i<index} aria-hidden/>}
       </li>)}
     </ol>
-    <p className="mt-3 text-sm">应付 {money(record.amount)}　已退款 {money(record.refunded??0)}　剩余可退数量 {['已支付','已履约'].includes(String(record.status))?Number(record.quantity)-Number(record.refundedQuantity??0):0}</p>
+    <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border/60 pt-3 text-sm tabular-nums">
+      <span>应付 <strong className="font-semibold text-foreground">{money(record.amount)}</strong></span>
+      <span>已退款 <strong className="font-semibold text-foreground">{money(record.refunded??0)}</strong></span>
+      <span>剩余可退数量 <strong className="font-semibold text-foreground">{['已支付','已履约'].includes(String(record.status))?Number(record.quantity)-Number(record.refundedQuantity??0):0}</strong></span>
+    </div>
   </section>;
 }
 type Action = { id:string; label:string; fields?:Field[]; proposal?:'restock'|'budget' };
@@ -90,8 +95,8 @@ function BusinessRelations({ resource,record,shopId,profile }:Props & {record:Bu
   if (resource==='products') return <><div className="mt-4">{canWrite(profile.role,'skus')&&<Button asChild><Link to={pagePath(shopId,'skus')+'/new?productId='+record.id}>新增该商品 SKU</Link></Button>}</div>{related('skus','productId',record.id)}</>;
   if (resource==='skus') return <><Links>{link('products',record.productId,'所属商品')}</Links>{related('inventory','skuId',record.id,'该 SKU 库存')}</>;
   if (resource==='inventory') return <>
-    <Links>{link('skus',record.skuId,'查看 SKU')}<Button asChild><Link to={itemPath(shopId,'inventory',record.id)+'/ledger'}>查看库存流水</Link></Button><Button asChild><Link to={'/shops/'+shopId+'/agent?scenario=inventory&target='+record.id}>调查库存风险</Link></Button></Links>
-    <section className={panelClass+' mt-4 p-4 text-sm'}><h2 className="mb-2 font-semibold">库存风险依据</h2><p className="text-muted-foreground">可售 {inventoryAvailable(record)} 件，日均销量 {record.dailySales} 件，采购提前期 {record.leadDays} 天。{Number(record.dailySales)?'预计覆盖 '+(inventoryAvailable(record)/Number(record.dailySales)).toFixed(1)+' 天。':'销量样本不足，无法计算覆盖天数。'}</p></section>
+    <Links>{link('skus',record.skuId,'查看 SKU')}<Button asChild><Link to={itemPath(shopId,'inventory',record.id)+'/ledger'}>查看库存流水</Link></Button><Button asChild variant="accent"><Link to={'/shops/'+shopId+'/agent?scenario=inventory&target='+record.id}>调查库存风险</Link></Button></Links>
+    <section className={panelClass+' mt-4 overflow-hidden text-sm'}><h2 className="crystal-card-title">库存风险依据</h2><p className="p-4 leading-relaxed text-muted-foreground">可售 <strong className="text-foreground">{inventoryAvailable(record)}</strong> 件，日均销量 <strong className="text-foreground">{record.dailySales}</strong> 件，采购提前期 <strong className="text-foreground">{record.leadDays}</strong> 天。{Number(record.dailySales)?'预计覆盖 '+(inventoryAvailable(record)/Number(record.dailySales)).toFixed(1)+' 天。':'销量样本不足，无法计算覆盖天数。'}</p></section>
   </>;
   if (resource==='orders') return <><Links>{link('skus',record.skuId,'商品 SKU')}{link('customers',record.customerId,'客户详情')}</Links>{related('refunds','orderId',record.id,'该订单退款记录')}</>;
   if (resource==='refunds') return <Links>{link('orders',record.orderId,'原订单')}</Links>;
@@ -121,7 +126,7 @@ export function BusinessDetail({ resource,shopId,profile }:Props) {
   const extraLabels:Record<string,string> = { description:'说明', targetId:'目标对象', kind:'类型', refunded:'已退款金额', joinedAt:'注册日期', orderId:'原订单', skuId:'SKU', before:'执行前', after:'执行后', lastResult:'最近结果', proposerRole:'发起角色', reviewerRole:'审批角色', risk:'风险提示' };
   for (const [key,label] of Object.entries(extraLabels)) if (record[key] !== undefined && !displayed.some(([column])=>column===key)) displayed.push([key,label,key==='refunded'?'money':undefined]);
   return <>
-    <PageHeading title={String(record.name)} description={config.singular+' · '+record.id}>
+    <PageHeading title={String(record.name)} icon={moduleMeta[resource]?.icon} description={config.singular+' · '+record.id}>
       <Button asChild><Link to={back}><ArrowLeft size={14}/>返回列表</Link></Button>
       {config.edit && canWrite(profile.role,resource) && <Button asChild><Link to={itemPath(shopId,resource,record.id)+'/edit'}>编辑</Link></Button>}
       {available.map(item=><Button key={item.id} variant={available.length===1?'primary':'outline'} onClick={()=>setAction(item)}>{item.label}</Button>)}
@@ -129,8 +134,9 @@ export function BusinessDetail({ resource,shopId,profile }:Props) {
     {historyState?.success && <Toast message={historyState.success}/>}
     {resource==='approvals' && record.status==='待审批' && record.proposerRole===profile.role && <p className="mb-3 text-sm text-muted-foreground">该提案需由其他有权角色审批。</p>}
     {resource==='orders'&&<OrderTimeline record={record}/>}
-    <section className={panelClass+' mb-4'}><h2 className="border-b border-border px-4 py-3 text-sm font-semibold">基本信息</h2><dl className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
-      {displayed.map(([key,label,format])=><div key={key}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 break-words text-sm tabular-nums">{valueCell(record,key,format)}</dd></div>)}
+    {resource==='products'&&<ProductHero record={record}/>}
+    <section className={panelClass+' mb-4 overflow-hidden'}><h2 className="crystal-card-title">基本信息</h2><dl className="crystal-spec-grid">
+      {displayed.map(([key,label,format])=><div key={key} className="crystal-spec-tile"><dt>{label}</dt><dd>{valueCell(record,key,format,resource)}</dd></div>)}
     </dl></section>
     <BusinessRelations resource={resource} record={record} shopId={shopId} profile={profile}/>
     {action && <ActionDialog action={action} shopId={shopId} resource={resource} record={record} close={()=>setAction(undefined)}/>}

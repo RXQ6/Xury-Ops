@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
-export function Modal({label,onClose,pending,children}:{
-  label:string;onClose:()=>void;pending?:boolean;children:ReactNode;
+export function Modal({label,onClose,pending,className,children}:{
+  label:string;onClose:()=>void;pending?:boolean;className?:string;children:ReactNode;
 }) {
   const ref=useRef<HTMLDialogElement>(null);
   useLayoutEffect(()=>{
@@ -9,7 +9,7 @@ export function Modal({label,onClose,pending,children}:{
     dialog?.showModal();
     return ()=>dialog?.close();
   },[]);
-  return <dialog ref={ref} aria-label={label} className="ui-modal"
+  return <dialog ref={ref} aria-label={label} className={className ? `ui-modal ${className}` : 'ui-modal'}
     onCancel={event=>{event.preventDefault();if(!pending)onClose();}}
     onClick={event=>{
       if(pending||event.target!==event.currentTarget)return;

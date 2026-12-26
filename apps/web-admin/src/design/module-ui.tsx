@@ -2,24 +2,41 @@ import { CircleAlert, Inbox, LoaderCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from './ui/button';
 
-export const panelClass = 'min-w-0 rounded-xl border border-border bg-card shadow-[0_1px_2px_#11182705]';
+export const panelClass = 'crystal-panel';
 
-export function PageHeading({ title, description, children }: { title:string; description?:string; children?:ReactNode }) {
-  return <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-    <div><h1 className="text-[23px] font-semibold tracking-tight">{title}</h1>{description && <p className="mt-1 text-[13px] text-muted-foreground">{description}</p>}</div>
-    {children && <div className="flex flex-wrap gap-2">{children}</div>}
+export function PageHeading({ title, description, icon, children }: { title:string; description?:string; icon?:ReactNode; children?:ReactNode }) {
+  return <div className="crystal-page-head">
+    <div className="crystal-heading-main">
+      {icon && <span className="crystal-heading-badge" aria-hidden>{icon}</span>}
+      <div className="crystal-heading-copy">
+        <h1>{title}</h1>
+        {description && <p>{description}</p>}
+      </div>
+    </div>
+    {children && <div className="crystal-heading-actions">{children}</div>}
   </div>;
 }
 
-export function PageState({ kind, message, retry }: { kind:'loading'|'empty'|'error'; message:string; retry?:()=>void }) {
+export function PageState({ kind, message, retry, bare = false }: { kind:'loading'|'empty'|'error'; message:string; retry?:()=>void; bare?:boolean }) {
   const Icon = kind === 'loading' ? LoaderCircle : kind === 'empty' ? Inbox : CircleAlert;
-  return <div className={panelClass+' grid min-h-36 place-items-center px-4 py-7 text-center'} role={kind === 'error' ? 'alert' : 'status'}>
-    <div className="grid justify-items-center gap-2"><Icon size={22} aria-hidden className="text-muted-foreground" /><p className="text-sm">{message}</p>{retry && <Button onClick={retry}>重试</Button>}</div>
+  return <div className={(bare ? '' : panelClass+' ')+'grid min-h-40 place-items-center px-4 py-8 text-center'} role={kind === 'error' ? 'alert' : 'status'}>
+    <div className="grid justify-items-center gap-2.5">
+      <span className="crystal-tile" data-tone={kind === 'error' ? 'rose' : kind === 'loading' ? 'indigo' : 'slate'} aria-hidden>
+        <Icon size={17} className={kind === 'loading' ? 'animate-spin' : ''} aria-hidden />
+      </span>
+      <p className="text-sm text-muted-foreground">{message}</p>
+      {retry && <Button onClick={retry}>重试</Button>}
+    </div>
   </div>;
+}
+
+export function statusTone(value:string): 'negative' | 'warning' | 'positive' | 'neutral' {
+  if (/失败|拒绝|风险|过期/.test(value)) return 'negative';
+  if (/^待|进行中|运行中/.test(value)) return 'warning';
+  if (/成功|完成|正常|启用|在售|已支付|已履约|已入库|已批准|已通过|投放中|已读/.test(value)) return 'positive';
+  return 'neutral';
 }
 
 export function Status({ value }: { value:string }) {
-  const color = /失败|拒绝|风险|过期/.test(value) ? 'text-negative bg-negative/8' :
-    /^待|进行中|运行中/.test(value) ? 'text-amber-800 dark:text-amber-300 bg-amber-500/10' : /成功|完成|正常|启用|在售|已支付|已履约|已入库|已批准|已通过/.test(value) ? 'text-positive bg-positive/8' : 'text-muted-foreground bg-muted';
-  return <span className={'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs '+color}><i className="size-1.5 rounded-full bg-current" aria-hidden />{value}</span>;
+  return <span className="crystal-status" data-tone={statusTone(value)}><i aria-hidden />{value}</span>;
 }

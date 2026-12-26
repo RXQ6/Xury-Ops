@@ -2,6 +2,7 @@
 @import "./shell.css";
 @import "./tokens.css";
 @import "./controls.css";
+@import "./crystal.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -22,63 +23,63 @@
   --color-warning: var(--warning);
 }
 
-/* Scheme A: Stripe + Shopify Polaris crisp airy light palette */
+/* Glacial Pearl light palette — luminous airy backdrop with liquid-crystal cards */
 :root {
   color-scheme: light;
-  --rail: #f8fafc;
-  --background: #f4f6f9;
+  --rail: rgba(248, 250, 255, 0.62);
+  --background: #f2f5fb;
   --foreground: #0f172a;
   --card: #ffffff;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --border: #e6ebf1;
+  --muted: rgba(236, 241, 249, 0.78);
+  --muted-foreground: #5f6d82;
+  --border: rgba(15, 23, 42, 0.08);
   --primary: #0f172a;
   --primary-foreground: #ffffff;
   --accent: #eef2ff;
   --emphasis: #4f46e5;
   --emphasis-hover: #4338ca;
   --positive: #059669;
-  --positive-bg: #ecfdf5;
+  --positive-bg: rgba(236, 253, 245, 0.85);
   --negative: #e11d48;
-  --negative-bg: #fff1f2;
+  --negative-bg: rgba(255, 241, 242, 0.85);
   --warning: #d97706;
-  --warning-bg: #fffbeb;
+  --warning-bg: rgba(255, 251, 235, 0.88);
   --comparison: #94a3b8;
   --trend: #4f46e5;
   --trend-fill: rgba(79, 70, 229, 0.10);
-  --assistant-surface: #ffffff;
-  --assistant-bubble: #f2f4f7;
-  --assistant-tint: #f8f9fb;
+  --assistant-surface: rgba(255, 255, 255, 0.78);
+  --assistant-bubble: rgba(239, 243, 250, 0.85);
+  --assistant-tint: rgba(248, 250, 255, 0.76);
   font-family: "Inter", "PingFang SC", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
 }
 
-/* Scheme B: Linear + Vercel obsidian-zinc precision dark palette */
+/* Obsidian Crystal dark palette — smoked sapphire glass over deep nebula light */
 :root.dark {
   color-scheme: dark;
-  --rail: #0b0b0e;
-  --background: #09090b;
-  --foreground: #f4f4f5;
-  --card: #111114;
-  --muted: #18181b;
-  --muted-foreground: #a1a1aa;
-  --border: rgba(255, 255, 255, 0.08);
-  --primary: #f4f4f5;
-  --primary-foreground: #09090b;
-  --accent: rgba(99, 102, 241, 0.15);
+  --rail: rgba(10, 12, 19, 0.64);
+  --background: #07080d;
+  --foreground: #f4f5f8;
+  --card: #11131b;
+  --muted: rgba(255, 255, 255, 0.06);
+  --muted-foreground: #9ca3b5;
+  --border: rgba(255, 255, 255, 0.09);
+  --primary: #f4f5f8;
+  --primary-foreground: #090a10;
+  --accent: rgba(99, 102, 241, 0.18);
   --emphasis: #818cf8;
   --emphasis-hover: #a5b4fc;
   --positive: #34d399;
-  --positive-bg: rgba(52, 211, 153, 0.12);
+  --positive-bg: rgba(16, 185, 129, 0.14);
   --negative: #fb7185;
-  --negative-bg: rgba(251, 113, 133, 0.12);
+  --negative-bg: rgba(244, 63, 94, 0.14);
   --warning: #fbbf24;
-  --warning-bg: rgba(251, 191, 36, 0.12);
+  --warning-bg: rgba(245, 158, 11, 0.14);
   --comparison: #71717a;
   --trend: #818cf8;
-  --trend-fill: rgba(129, 140, 248, 0.15);
-  --assistant-surface: #0f0f13;
-  --assistant-bubble: #1b1b22;
-  --assistant-tint: #15151a;
+  --trend-fill: rgba(129, 140, 248, 0.18);
+  --assistant-surface: rgba(14, 16, 24, 0.76);
+  --assistant-bubble: rgba(30, 33, 46, 0.80);
+  --assistant-tint: rgba(20, 23, 33, 0.72);
 }
 
 body {
@@ -87,6 +88,7 @@ body {
   color: var(--foreground);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 button:not(:disabled), select { cursor: pointer; }
@@ -95,16 +97,11 @@ button:not(:disabled), select { cursor: pointer; }
 }
 
 button, a, select, input { touch-action: manipulation; }
-table th { letter-spacing: .01em; }
-table tbody tr { transition: background-color .12s; }
-dialog::backdrop { background: #0c122247; }
+table th { letter-spacing: .02em; }
+table tbody tr { transition: background-color .15s, box-shadow .15s; }
+dialog::backdrop { background: rgba(15, 23, 42, 0.30); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 input::placeholder, textarea::placeholder { color: var(--muted-foreground); }
 
-.resource-states { display: flex; gap: 20px; white-space: nowrap; overflow: auto; border-bottom: 1px solid var(--border); padding-inline: 16px; }
-.resource-states button { font-size: 13px; color: var(--muted-foreground); height: 43px; border-bottom: 2px solid transparent; }
-.resource-states button[aria-pressed=true] { border-color: var(--emphasis); color: var(--emphasis); font-weight: 600; }
-.resource-panel th { font-weight: 500; }
-.resource-panel tr:focus-within { background: var(--muted); }
 .resource-panel input[type=text], .resource-panel input { max-width: 100%; }
 .resource-panel label, .resource-panel form { min-width: 0; }
 .resource-panel button:focus-visible, .module-tabs a:focus-visible { outline-offset: -2px; }

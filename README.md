@@ -10,13 +10,15 @@
 
 [![青禾旗舰店浅色经营概览，包含五项波浪微图 KPI、立体利润趋势、浮雕瀑布拆解与右侧经营助手](docs/frontend/screenshots/overview-light.png)](https://rxq6.github.io/Xury-Ops/#/shops/flagship/overview)
 
-[深色概览](docs/frontend/screenshots/overview-dark.png) · [手机视图](docs/frontend/screenshots/overview-390.png) · [利润分析](docs/frontend/screenshots/analytics-profit.png) · [销售分析](docs/frontend/screenshots/analytics-sales.png) · [商品列表](docs/frontend/screenshots/products-light.png) · [全屏助手](docs/frontend/screenshots/workbench-light.png)
+[深色概览](docs/frontend/screenshots/overview-dark.png) · [手机视图](docs/frontend/screenshots/overview-390.png) · [利润分析](docs/frontend/screenshots/analytics-profit.png) · [销售分析](docs/frontend/screenshots/analytics-sales.png) · [库存管理](docs/frontend/screenshots/inventory-light.png) · [商品预览](docs/frontend/screenshots/product-preview.png) · [运行诊断](docs/frontend/screenshots/governance-run.png) · [店铺设置](docs/frontend/screenshots/settings-shop.png)
 
 ## 界面亮点
 
-- **双主题现代工作台**：浅色模式采用清爽的冷灰画布（`#F4F6F9`）与钴蓝主色（`#4F46E5`），深色模式切换为曜石黑（`#09090B` / `#111114`）高对比质感；左下角集成身份栏（头像、当前角色、设置快捷入口与退出登录），且登录/切换角色页支持 **返回上一界面**。
+- **液态晶莹（Liquid Crystal）双主题工作台**：浅色采用「冰川珠光」微光底景与高透磨砂玻璃卡片（`#F2F5FB` + `#4F46E5` 钴蓝主色），深色切换为「曜石琉璃」高对比暗色玻璃；悬浮胶囊导航、凹槽分段筛选轨、顶部高光倒角内描边与统一 `36px` 居中图标搜索框覆盖全站。
+- **真实商品图与双栏快速预览**：全部 12 款演示商品配备统一极简棚拍 WebP 主图（共 140 KB），列表内嵌圆角高光缩略图，预览弹窗与详情页展示完整商品描述、卖点副标题与规格参数卡。
 - **立体波浪图表与即时毛玻璃提示**：KPI 卡片内置平滑波浪 Sparkline（激活项呈现双波叠加），趋势曲线与复合柱图支持丝滑过渡动画；利润变动拆解使用渐变浮雕瀑布条，悬停任意折线点、柱体、瀑布条或助手成本条均即时弹出毛玻璃数值提示。
 - **独立的「经营分析」四视图**：与「经营概览」职责分离，重构为 **销售、利润、库存、广告** 四个专页（零后端改动），配备两期利润桥接瀑布图、GMV/净收入复合柱线图、库存健康与 SKU 分布图、广告计划消耗与日波动波浪图。
+- **可观测治理追踪与偏好设置**：运行诊断升级为双栏布局（3 节点横向执行管道 + `XuryBot` 结论摘要 + 发光垂直时间轴 + 一键复制任务 ID）；店铺设置提供实时生效的主题、导航栏、助手收起与浮标复位控制。
 - **可隐藏、可调宽的右侧经营助手**：桌面端默认停靠右侧，支持顶栏按钮或 **`Ctrl + J` / `⌘ + J`** 一键收起/展开，拖拽边框自由调节宽度（`280–520px`，双击复位并自动记住偏好），窄屏自动切换为不透明覆盖抽屉。回复卡片内含分段立体成本横条、`E1`/`E2` 可核验证据胶囊与快捷追问芯片。
 - **灵动的 Xury 吉祥物浮标**：收起助手时，右下角常驻可自由拖动的 `xury ›` 机器人浮标——支持眼神跟随鼠标、拖拽倾斜与情绪反馈、双击复位默认位置、单击唤出经营助手。
 
@@ -27,6 +29,14 @@
 | 利润分析 · 桥接瀑布与毛利双柱 | 销售分析 · GMV 与净收入复合图 |
 | :---: | :---: |
 | ![利润分析页面，展示两期利润桥接瀑布图、逐日毛利与贡献利润双柱及利润构成](docs/frontend/screenshots/analytics-profit.png) | ![销售分析页面，展示 GMV 与净销售收入立体双柱、毛利率波浪线与销售构成](docs/frontend/screenshots/analytics-sales.png) |
+
+| 库存管理 · 液态晶莹列表与健康条 | 商品预览 · 棚拍主图与规格卡 |
+| :---: | :---: |
+| ![液态晶莹库存管理列表，展示动态摘要条、单行胶囊工具栏、SKU 编码胶囊与可售进度条](docs/frontend/screenshots/inventory-light.png) | ![商品快速预览弹窗，左侧棚拍商品图与右侧完整描述及规格参数](docs/frontend/screenshots/product-preview.png) |
+
+| 运行诊断 · 双栏链路追踪 | 店铺设置 · 偏好与会话工作台 |
+| :---: | :---: |
+| ![治理运行诊断双栏视图，展示 3 节点执行管道、结论摘要、垂直时间轴与调查上下文](docs/frontend/screenshots/governance-run.png) | ![店铺设置双栏工作台，支持外观主题、导航栏与助手偏好实时切换](docs/frontend/screenshots/settings-shop.png) |
 
 ## 先试一次利润调查
 

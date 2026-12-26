@@ -12,6 +12,7 @@ import {canWrite, type BusinessRecord, type Value} from '../../api/commerce';
 import {Button} from '../../design/ui/button';
 import {PageHeading, PageState, panelClass} from '../../design/module-ui';
 import {modules, type Field} from '../business-config';
+import {moduleMeta} from './list';
 
 import {allRecords} from '../../api/pages';
 import {apiPath, pagePath, itemPath, businessQuery, refreshShop, type Props} from './records';
@@ -66,8 +67,10 @@ export function BusinessForm({ resource,shopId,profile,editing = false }: Props 
   if (editing && query.isError) return <PageState kind="error" message={query.error.message} retry={()=>void query.refetch()}/>;
   const fields = config.fields ?? [];
   return <>
-    <PageHeading title={(editing?'编辑':'新建')+config.singular}><Button asChild><Link to={editing?itemPath(shopId,resource,id!):base}><ArrowLeft size={14}/>返回</Link></Button></PageHeading>
-    <form className={panelClass+' max-w-3xl space-y-5 p-5 sm:p-6'} onSubmit={event=>{const values=readForm(event); mutation.mutate(values);}}>
+    <PageHeading title={(editing?'编辑':'新建')+config.singular} icon={moduleMeta[resource]?.icon} description={moduleMeta[resource]?.subtitle}><Button asChild><Link to={editing?itemPath(shopId,resource,id!):base}><ArrowLeft size={14}/>返回</Link></Button></PageHeading>
+    <form className={panelClass+' max-w-3xl overflow-hidden'} onSubmit={event=>{const values=readForm(event); mutation.mutate(values);}}>
+      <div className="crystal-card-title">{editing?'编辑信息':'填写基本信息'}</div>
+      <div className="space-y-5 p-5 sm:p-6">
       {resource==='imports' ? <div className="space-y-3">
         <label className="grid gap-1 text-sm">上传库存 CSV<Input type="file" accept=".csv,text/csv" onChange={async event=>{
           const file=event.target.files?.[0];
@@ -85,7 +88,8 @@ export function BusinessForm({ resource,shopId,profile,editing = false }: Props 
         {fields.map(definition=><FieldControl key={definition.key} shopId={shopId} definition={definition} defaultValue={query.data?.[definition.key] ?? params.get(definition.key) ?? undefined}/>)}
       </div>}
       {mutation.isError && <p role="alert" className="text-sm text-negative">{mutation.error.message}</p>}
-      <Button variant="primary" type="submit" disabled={mutation.isPending || (resource==='imports'&&!preview)}>{mutation.isPending?'正在提交…':resource==='imports'?'确认导入':'保存'}</Button>
+      <Button variant="accent" type="submit" disabled={mutation.isPending || (resource==='imports'&&!preview)}>{mutation.isPending?'正在提交…':resource==='imports'?'确认导入':'保存'}</Button>
+      </div>
     </form>
   </>;
 }

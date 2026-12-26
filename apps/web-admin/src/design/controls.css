@@ -3,20 +3,48 @@
   font-size:13px;
 }
 .ui-picker,.ui-field {
-  min-height:35px;min-width:0;max-width:100%;border:1px solid var(--line-strong);
-  background:var(--card);color:var(--foreground);border-radius:8px;box-shadow:var(--lift);
+  min-height:36px;min-width:0;max-width:100%;border:1px solid var(--glass-divider);
+  background:var(--glass-chip-bg);color:var(--foreground);border-radius:10px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.75), 0 1px 3px -1px rgba(15,23,42,0.05);
+}
+.dark .ui-picker,.dark .ui-field {
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.08), 0 1px 3px rgba(0,0,0,0.28);
 }
 .ui-field.pl-8 {padding-left:32px}
+.ui-field.pl-9 {padding-left:36px}
+.ui-field.pl-10 {padding-left:40px}
 .ui-field {padding:6px 11px;line-height:1.5}
+.ui-search-wrap {position:relative;display:flex;align-items:center}
+.ui-search-wrap>svg {position:absolute;left:12px;top:50%;translate:0 -50%;pointer-events:none;color:var(--muted-foreground);z-index:1}
+.ui-search-wrap>.ui-field {padding-left:36px}
 .ui-field[type=file] {padding:4px 8px 4px 5px;font-size:12px;color:var(--muted-foreground)}
 .ui-field::file-selector-button {
   margin-inline-end:10px;border-radius:5px;padding:3px 10px;background:var(--muted);
   color:var(--foreground);font-weight:500;cursor:pointer;
 }
 textarea.ui-field {resize:vertical;min-height:88px;line-height:1.65}
-.ui-button {border-radius:8px}
-.ui-button[data-kind=outline] {border-color:var(--line-strong);box-shadow:var(--lift)}
-.ui-button[data-kind=primary] {box-shadow:inset 0 1px #ffffff15,0 1px 2px #0001}
+.ui-button {border-radius:10px}
+.ui-button[data-kind=outline] {
+  border-color:var(--glass-divider);
+  background:var(--glass-chip-bg);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.82), 0 2px 6px -2px rgba(15,23,42,0.06);
+}
+.dark .ui-button[data-kind=outline] {
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.10), 0 2px 6px -2px rgba(0,0,0,0.35);
+}
+.ui-button[data-kind=primary] {
+  background:linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.22), 0 6px 16px -6px rgba(15,23,42,0.42);
+}
+.dark .ui-button[data-kind=primary] {
+  background:linear-gradient(180deg, #ffffff 0%, #e4e7f0 100%);
+  color:#090b12;
+  box-shadow:inset 0 1px 0 #ffffff, 0 6px 18px -6px rgba(255,255,255,0.25);
+}
+.ui-button[data-kind=accent] {
+  background:linear-gradient(180deg, #6366f1 0%, #4f46e5 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.32), 0 6px 18px -6px rgba(79,70,229,0.52);
+}
 .ui-button:active:not(:disabled) {transform:translateY(1px)}
 .ui-button:focus-visible {outline:2px solid var(--focus-line);outline-offset:2px}
 .ui-picker {display:inline-flex;gap:8px;align-items:center;text-align:left;padding:0 10px;font-weight:450;white-space:nowrap}
@@ -51,10 +79,11 @@ textarea.ui-field {resize:vertical;min-height:88px;line-height:1.65}
   border-color:var(--negative);box-shadow:0 0 0 3px color-mix(in srgb,var(--negative) 10%,transparent)
 }
 .ui-surface {
-  z-index:100;color:var(--foreground);background:var(--card);
-  border:1px solid var(--border);border-radius:11px;box-shadow:var(--overlay);
+  z-index:100;color:var(--foreground);background:var(--glass-bg-strong);
+  backdrop-filter:blur(24px) saturate(185%);-webkit-backdrop-filter:blur(24px) saturate(185%);
+  border:1px solid var(--glass-border-strong);border-radius:14px;box-shadow:var(--overlay);
   max-width:calc(100vw - 20px);overflow:hidden;
-  animation:ui-reveal .15s var(--ease-out);
+  animation:ui-reveal .16s var(--ease-out);
 }
 .ui-surface[data-side=top] {--slide:4px}
 @keyframes ui-reveal {from{opacity:0;transform:translateY(var(--slide,-4px))}to{opacity:1;transform:translateY(0)}}
@@ -186,11 +215,33 @@ details[open]>:not(summary) {animation:ui-reveal .14s var(--ease-out)}
 .ui-box input:is(:checked,:indeterminate) {background:var(--emphasis);border-color:var(--emphasis)}
 .ui-box input:is(:checked,:indeterminate)+svg {opacity:1}
 tr:has(td .ui-box input:checked) {background:color-mix(in srgb,var(--accent) 58%,var(--card))}
-.ui-pages {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 14px;font-size:12px;border-top:1px solid var(--border);color:var(--muted-foreground)}
-.ui-pages nav {display:flex;gap:3px;align-items:center}
-.ui-pages .ui-button,.ui-calendar .ui-button {padding:0 5px;min-height:29px;min-width:29px;font-size:12px;border-radius:6px}
-.ui-pages [aria-current=page] {opacity:1;background:var(--accent);color:var(--emphasis);font-weight:600}
-.ui-modal {margin:auto;width:min(28rem,calc(100% - 32px));max-height:90dvh;overscroll-behavior:contain;border-radius:14px;border:1px solid var(--border);background:var(--card);color:var(--foreground);padding:20px;text-align:left;white-space:normal}
+.ui-pages {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding:11px 16px;font-size:12px;border-top:1px solid var(--glass-divider);
+  background:linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.32));
+  color:var(--muted-foreground);
+}
+.dark .ui-pages {
+  background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.03));
+}
+.ui-pages nav {display:flex;gap:4px;align-items:center}
+.ui-pages .ui-button,.ui-calendar .ui-button {padding:0 6px;min-height:30px;min-width:30px;font-size:12px;border-radius:9px}
+.ui-pages [aria-current=page] {
+  opacity:1;color:var(--emphasis);font-weight:660;
+  border:1px solid color-mix(in srgb, var(--emphasis) 28%, transparent);
+  background:linear-gradient(180deg, rgba(238,242,255,0.95), rgba(224,231,255,0.72));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.9), 0 4px 10px -4px rgba(79,70,229,0.28);
+}
+.dark .ui-pages [aria-current=page] {
+  background:linear-gradient(180deg, rgba(129,140,248,0.28), rgba(99,102,241,0.14));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.16), 0 0 12px -4px rgba(129,140,248,0.4);
+}
+.ui-modal {
+  margin:auto;width:min(28rem,calc(100% - 32px));max-height:90dvh;overscroll-behavior:contain;
+  border-radius:18px;border:1px solid var(--glass-border-strong);background:var(--glass-bg-strong);
+  backdrop-filter:blur(26px) saturate(185%);-webkit-backdrop-filter:blur(26px) saturate(185%);
+  color:var(--foreground);padding:22px;text-align:left;white-space:normal;
+}
 .ui-toast {position:fixed;bottom:22px;left:50%;translate:-50% 0;display:flex;align-items:center;gap:9px;padding:10px 12px 10px 15px;font-size:13px;width:max-content;max-width:90vw;--slide:6px}
 .ui-toast button {color:var(--muted-foreground);padding:4px;border-radius:5px}
 .ui-toast button:hover {background:var(--muted)}

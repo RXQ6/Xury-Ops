@@ -1,17 +1,22 @@
 /* Shared surfaces and interaction states. Keep geometry stable across focus and press. */
 :root {
-  --line-strong: #d8dbe3;
-  --line-hover: #b9bdcb;
-  --ring: color-mix(in srgb,var(--emphasis) 14%,transparent);
-  --focus-line: color-mix(in srgb,var(--emphasis) 70%,var(--border));
-  --lift: 0 1px 2px #15172b09;
-  --overlay: 0 10px 26px -6px #12163121,0 3px 7px -3px #12163112,0 0 0 1px #181c3210;
-  --ease-out: cubic-bezier(.2,.74,.28,1);
+  --line-strong: #d5dce4;
+  --line-hover: #b6c0cc;
+  --ring: color-mix(in srgb, var(--emphasis) 16%, transparent);
+  --focus-line: color-mix(in srgb, var(--emphasis) 78%, var(--border));
+  --lift: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 1px 3px rgba(15, 23, 42, 0.02);
+  --card-shadow-hover: 0 4px 12px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --overlay: 0 14px 32px -6px rgba(15, 23, 42, 0.14), 0 4px 10px -4px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.06);
+  --ease-out: cubic-bezier(.2, .74, .28, 1);
 }
 :root.dark {
-  --line-strong:#393c45;
-  --line-hover:#535867;
-  --ring:color-mix(in srgb,var(--emphasis) 19%,transparent);
-  --overlay:0 12px 36px -5px #0008,0 2px 6px #0004,0 0 0 1px #ffffff0a;
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --line-hover: rgba(255, 255, 255, 0.24);
+  --ring: color-mix(in srgb, var(--emphasis) 24%, transparent);
+  --lift: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 24px -10px rgba(0, 0, 0, 0.55);
+  --overlay: 0 18px 44px -8px rgba(0, 0, 0, 0.65), 0 4px 12px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
-:focus-visible {outline:2px solid var(--focus-line);outline-offset:2px}
+:focus-visible { outline: 2px solid var(--focus-line); outline-offset: 2px; }

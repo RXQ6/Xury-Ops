@@ -9,6 +9,7 @@ import {getJson, requestJson} from '../api/client';
 import {canRead} from '../api/commerce';
 import {agentShopPath, scenarios, type AgentTurn, type ChatNote, type ChatSessionSummary, type Run, type Scenario} from '../api/investigations';
 import {Button} from '../design/ui/button';
+import {XuryBot} from '../design/xury-bot';
 import type {Scope} from './commerce/records';
 import {allRecords} from '../api/pages';
 import {PendingLabel, SessionRail, WorkbenchDialog, WorkbenchInspector, periodLabel, useWideWorkbench, type InspectorSelection} from './agent/workbench-panels';
@@ -270,7 +271,7 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
             <Button variant="ghost" onClick={() => void Promise.all([notes.refetch(), runs.refetch()])}>重试加载</Button>
           </div>}
           {!sessionLoading && !sessionError && !turns.length && <div className="agent-start">
-            <span className="agent-mark"><ChartNoAxesCombined size={22} aria-hidden /></span>
+            <XuryBot size={52} animated />
             <h2>今天想了解店铺的什么？</h2>
             <p>询问利润变化、库存风险或广告表现，查看结论和经营数据。</p>
             <div className="agent-suggestions">
@@ -326,7 +327,7 @@ function UserMessage({ text }: { text: string }) {
 
 function AssistantMessage({ children }: { children: ReactNode }) {
   return <div className="agent-answer">
-    <div className="agent-answer-label"><span className="agent-mark"><ChartNoAxesCombined size={15} aria-hidden /></span>经营助手</div>
+    <div className="agent-answer-label"><XuryBot size={22} />经营助手</div>
     <div className="agent-answer-body">{children}</div>
   </div>;
 }

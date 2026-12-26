@@ -1,8 +1,8 @@
 import { Picker } from '../design/ui/select';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
-import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { getJson, requestJson, type Shop } from '../api/client';
 import { roleNames, type Session } from '../api/commerce';
 import { Brand } from '../design/brand';
@@ -35,7 +35,7 @@ function SessionRouter() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to={entry} replace />} />
-      <Route path="/login" element={<Login/>}/>
+      <Route path="/login" element={<Login backTo={entry} />} />
       <Route path="/shops" element={<ShopPicker shops={shops.data} platform={platform}/>}/>
       <Route path="/platform/shops" element={platform?<PlatformShops authorizedShops={shops.data}/>:<PageState kind="error" message="当前账号无权管理平台店铺。"/>}/>
       <Route path="/platform/shops/new" element={platform?<PlatformShops key="new-shop" creating authorizedShops={shops.data}/>:<PageState kind="error" message="当前账号无权管理平台店铺。"/>}/>
@@ -45,9 +45,13 @@ function SessionRouter() {
   );
 }
 
-function Login() {
+function Login({ backTo }: { backTo?: string }) {
   const client=useQueryClient();
   const navigate=useNavigate();
+  const location=useLocation();
+  const rawFrom=(location.state as {from?:string}|null)?.from;
+  const from=typeof rawFrom==='string'&&rawFrom.startsWith('/')&&!rawFrom.startsWith('//')&&rawFrom!=='/login'?rawFrom:undefined;
+  const returnPath=backTo ? (from ?? backTo) : undefined;
   const [role,setRole]=useState<Session['role']>('admin');
   const mutation=useMutation({mutationFn:()=>requestJson<Session>('/api/v1/auth/login',{method:'POST',body:JSON.stringify({role})}),onSuccess:async profile=>{
     await client.cancelQueries();
@@ -56,7 +60,13 @@ function Login() {
     navigate('/shops',{replace:true});
   }});
   return <main className="mx-auto max-w-md px-4 py-14">
-    <Brand/><div className="h-8"/><PageHeading title="选择演示身份" description="使用演示身份体验对应岗位的菜单与操作权限。"/>
+    <div className="flex items-center justify-between gap-3">
+      <Brand/>
+      {returnPath&&<Button asChild variant="outline" className="min-h-8 h-8 px-2.5 text-xs">
+        <Link to={returnPath}><ArrowLeft size={14} aria-hidden/>返回上一界面</Link>
+      </Button>}
+    </div>
+    <div className="h-8"/><PageHeading title="选择演示身份" description="使用演示身份体验对应岗位的菜单与操作权限。"/>
     <form className={panelClass+' grid gap-4 p-5'} onSubmit={event=>{event.preventDefault();mutation.mutate();}}>
       <div className="grid gap-2 text-sm"><span>演示角色</span>
         <Picker label="演示角色" variant="role" value={role} disabled={mutation.isPending}

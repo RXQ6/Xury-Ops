@@ -1,44 +1,64 @@
 # Xury Ops
 
-**面向电商运营团队的多店铺经营工作台。** 从销售和利润的变化出发，查看每日明细，向经营助手追问，再回到订单、库存或广告计划核对数据。
+**面向电商运营团队的多店铺 AI-Native 经营工作台。** 采用清晰克制的浅色 / 曜石黑双主题界面，围绕销售、利润、库存与广告四大视图展开，右侧常驻可伸缩的 **Xury 经营助手**，让运营同学从异常指标出发、核对数据证据，再回到订单、库存与审批流程闭环处理。
 
 [打开在线演示](https://rxq6.github.io/Xury-Ops/) · [前端开发指南](apps/web-admin/README.md) · [产品需求](AI-Native-Ecommerce-PRD.md) · [接口手册](docs/api/README.md) · [验收记录](docs/frontend/DELIVERY.md)
 
-> `npm run dev:live` 打开独立的 [Java 联调工作区](apps/web-admin/LIVE.md)，使用真实会话和 PostgreSQL 数据。
+> `npm run dev:live` 可打开独立的 [Java 联调工作区](apps/web-admin/LIVE.md)，连接真实会话与 PostgreSQL 数据。
 
-> 默认 `npm run dev` 和在线演示提供可交互的前端演示。业务请求和经营助手由 MSW 在浏览器内模拟，无需 API Key、Java 服务或数据库。请使用演示数据，避免输入真实客户信息。
+> 默认 `npm run dev` 和在线演示提供可交互的前端演示模式。业务请求与经营助手由 MSW 在浏览器内模拟，无需 API Key、Java 服务或数据库；请仅使用演示数据，避免输入真实客户信息。
 
-[![青禾旗舰店经营概览，包含五项指标、利润趋势、经营洞察和逐日明细](docs/frontend/screenshots/overview-light.png)](https://rxq6.github.io/Xury-Ops/#/shops/flagship/overview)
+[![青禾旗舰店浅色经营概览，包含五项波浪微图 KPI、立体利润趋势、浮雕瀑布拆解与右侧经营助手](docs/frontend/screenshots/overview-light.png)](https://rxq6.github.io/Xury-Ops/#/shops/flagship/overview)
 
-[深色概览](docs/frontend/screenshots/overview-dark.png) · [手机视图](docs/frontend/screenshots/overview-390.png) · [商品列表](docs/frontend/screenshots/products-light.png) · [经营助手](docs/frontend/screenshots/workbench-light.png)
+[深色概览](docs/frontend/screenshots/overview-dark.png) · [手机视图](docs/frontend/screenshots/overview-390.png) · [利润分析](docs/frontend/screenshots/analytics-profit.png) · [销售分析](docs/frontend/screenshots/analytics-sales.png) · [商品列表](docs/frontend/screenshots/products-light.png) · [全屏助手](docs/frontend/screenshots/workbench-light.png)
+
+## 界面亮点
+
+- **双主题现代工作台**：浅色模式采用清爽的冷灰画布（`#F4F6F9`）与钴蓝主色（`#4F46E5`），深色模式切换为曜石黑（`#09090B` / `#111114`）高对比质感；左下角集成身份栏（头像、当前角色、设置快捷入口与退出登录），且登录/切换角色页支持 **返回上一界面**。
+- **立体波浪图表与即时毛玻璃提示**：KPI 卡片内置平滑波浪 Sparkline（激活项呈现双波叠加），趋势曲线与复合柱图支持丝滑过渡动画；利润变动拆解使用渐变浮雕瀑布条，悬停任意折线点、柱体、瀑布条或助手成本条均即时弹出毛玻璃数值提示。
+- **独立的「经营分析」四视图**：与「经营概览」职责分离，重构为 **销售、利润、库存、广告** 四个专页（零后端改动），配备两期利润桥接瀑布图、GMV/净收入复合柱线图、库存健康与 SKU 分布图、广告计划消耗与日波动波浪图。
+- **可隐藏、可调宽的右侧经营助手**：桌面端默认停靠右侧，支持顶栏按钮或 **`Ctrl + J` / `⌘ + J`** 一键收起/展开，拖拽边框自由调节宽度（`280–520px`，双击复位并自动记住偏好），窄屏自动切换为不透明覆盖抽屉。回复卡片内含分段立体成本横条、`E1`/`E2` 可核验证据胶囊与快捷追问芯片。
+- **灵动的 Xury 吉祥物浮标**：收起助手时，右下角常驻可自由拖动的 `xury ›` 机器人浮标——支持眼神跟随鼠标、拖拽倾斜与情绪反馈、双击复位默认位置、单击唤出经营助手。
+
+| 深色概览与停靠助手 | 手机自适应视图 |
+| :---: | :---: |
+| ![深色主题经营概览与右侧经营助手](docs/frontend/screenshots/overview-dark.png) | ![390px 移动端经营概览与可拖动 Xury 浮标](docs/frontend/screenshots/overview-390.png) |
+
+| 利润分析 · 桥接瀑布与毛利双柱 | 销售分析 · GMV 与净收入复合图 |
+| :---: | :---: |
+| ![利润分析页面，展示两期利润桥接瀑布图、逐日毛利与贡献利润双柱及利润构成](docs/frontend/screenshots/analytics-profit.png) | ![销售分析页面，展示 GMV 与净销售收入立体双柱、毛利率波浪线与销售构成](docs/frontend/screenshots/analytics-sales.png) |
 
 ## 先试一次利润调查
 
-初次访问默认进入青禾旗舰店，演示身份为店铺管理员。示例数据中，最近 7 天净销售收入上涨 20%，经营贡献利润却下降了 25%。
+初次访问默认进入 **青禾旗舰店**，演示身份为 **店铺管理员**。示例数据中，最近 7 天净销售收入上涨 20%，经营贡献利润却下降了 25%。
 
-1. 打开[经营概览](https://rxq6.github.io/Xury-Ops/#/shops/flagship/overview)，选中「经营贡献利润」。在逐日明细中选择一天，对照上期同一天的金额。
-2. 点击「调查利润变化」，在[经营助手](https://rxq6.github.io/Xury-Ops/#/shops/flagship/agent)发送 **最近 7 天利润为什么下降？** 展开「调查过程」，点击证据编号，核对结论引用的数据。
-3. 在同一会话中追问 **那过去两周呢？** 再打开[利润分析](https://rxq6.github.io/Xury-Ops/#/shops/flagship/analytics/profit?window=fortnight)，对照两期毛利与经营贡献利润。毛利与贡献利润的差额包含广告费及其他直接运营成本，不能全部归因于广告。
+1. 打开[经营概览](https://rxq6.github.io/Xury-Ops/#/shops/flagship/overview)，点击不同 KPI 卡片切换立体波浪趋势，悬停趋势点、右侧「利润变动拆解」瀑布条或下方「逐日明细」差额条核对本期与对比期数据。
+2. 点击 **调查利润变化**（或收起后点击右下角 **`xury ›`** 浮标），右侧助手将自动发起 **最近 7 天利润为什么下降？**，展示分段成本横条与 `E1` / `E2` 证据编号；也可以点击顶部扩展按钮进入全屏[经营助手](https://rxq6.github.io/Xury-Ops/#/shops/flagship/agent)查看完整调查过程与证据面板。
+3. 在同一会话中点击追问芯片 **查看过去两周**，再前往[利润分析](https://rxq6.github.io/Xury-Ops/#/shops/flagship/analytics/profit?window=fortnight)查看两期桥接瀑布图。演示模式下毛利与贡献利润的差额合并了广告费及其他直接运营成本，不能全部归因于广告。
 
-![经营助手中的调查结论与证据面板](docs/frontend/screenshots/workbench-evidence.png)
+![全屏经营助手中的调查结论与证据面板](docs/frontend/screenshots/workbench-evidence.png)
 
 ## 还可以体验什么
 
 | 入口 | 推荐操作 | 可以核对的结果 |
 | --- | --- | --- |
-| [商品](https://rxq6.github.io/Xury-Ops/#/shops/flagship/products) | 筛选在售商品，勾选一项，打开预览并导出 | CSV 只包含当前页勾选的商品 |
-| [订单](https://rxq6.github.io/Xury-Ops/#/shops/flagship/orders) | 新建订单，模拟支付和履约，再申请部分退款、验收入库 | 在[库存流水](https://rxq6.github.io/Xury-Ops/#/shops/flagship/inventory/ledger)核对库存变动 |
-| [广告分析](https://rxq6.github.io/Xury-Ops/#/shops/flagship/analytics/ads) | 在 7 天与 14 天之间切换 | 查看有记录的天数、区间消耗及归因收入，并区分下方计划累计数据 |
-| [审批](https://rxq6.github.io/Xury-Ops/#/shops/flagship/approvals) | 以广告运营身份从广告计划提交预算提案，再切换店铺管理员 | 提案人无法自行批准。批准后还需单独执行，才能查看模拟回执 |
-| [成员管理](https://rxq6.github.io/Xury-Ops/#/shops/flagship/settings/members) | 展开「全部状态」，用方向键移动、Enter 选择、Esc 关闭 | 查看状态标记、选中反馈与筛选结果，清除筛选恢复列表 |
+| [销售分析](https://rxq6.github.io/Xury-Ops/#/shops/flagship/analytics/sales) | 在 7 天与 14 天之间切换，悬停复合柱体与毛利率曲线 | 查看 GMV、净销售收入、折让差额与逐日成交结构 |
+| [利润分析](https://rxq6.github.io/Xury-Ops/#/shops/flagship/analytics/profit) | 核对两期桥接瀑布图与下方毛利/贡献利润双柱 | 净收入、商品成本、广告及其他合计精确对账至利润变动 |
+| [库存分析](https://rxq6.github.io/Xury-Ops/#/shops/flagship/analytics/inventory) | 查看库存健康分布与低库存 SKU 图表 | 快速识别需要补货的风险 SKU 并跳回库存流水 |
+| [广告分析](https://rxq6.github.io/Xury-Ops/#/shops/flagship/analytics/ads) | 在 7 天与 14 天之间切换 | 区分有记录区间的消耗/归因收入与下方计划累计数据 |
+| [商品](https://rxq6.github.io/Xury-Ops/#/shops/flagship/products) | 筛选在售商品，勾选一项并预览导出 | CSV 仅包含当前页勾选的商品 |
+| [订单](https://rxq6.github.io/Xury-Ops/#/shops/flagship/orders) | 新建订单、模拟支付与履约，再申请部分退款、验收入库 | 在[库存流水](https://rxq6.github.io/Xury-Ops/#/shops/flagship/inventory/ledger)核对库存变动 |
+| [审批](https://rxq6.github.io/Xury-Ops/#/shops/flagship/approvals) | 以广告运营身份提交预算提案，再切换店铺管理员 | 提案人无法自行批准；批准后需单独执行才能看到模拟回执 |
+| [成员管理](https://rxq6.github.io/Xury-Ops/#/shops/flagship/settings/members) | 展开「全部状态」，用方向键移动、`Enter` 选择、`Esc` 关闭 | 查看状态标记、选中反馈与筛选结果 |
 
-在工作区按 **Ctrl + K** 或 **⌘ + K** 搜索页面。输入至少两个字符，还可以查找当前身份有权访问的商品、订单和库存记录，例如 `SO-10482`。
+### 快捷键
+
+- **`Ctrl + K` / `⌘ + K`**：打开全局搜索，支持跳转页面；输入至少两个字符可按权限查找商品、订单和库存记录（例如 `SO-10482`）。
+- **`Ctrl + J` / `⌘ + J`**：收起或展开右侧经营助手面板。
 
 ### 切换身份与新增店铺
 
-打开[演示角色选择](https://rxq6.github.io/Xury-Ops/#/login)，选择「平台管理员」后进入「平台店铺管理 → 新增店铺」。选择租户，填写店铺名称、编码并指定首任店铺管理员。创建后切换为首任管理员对应的演示身份，即可进入新店。
-
-平台管理员负责店铺目录，默认没有可直接进入的经营店铺。详见[店铺创建与授权规则](docs/frontend/SHOP-CREATION.md)。
+点击左下角身份栏退出按钮或打开[演示角色选择](https://rxq6.github.io/Xury-Ops/#/login)（已登录时可随时点击 **返回上一界面**）。选择「平台管理员」后进入「平台店铺管理 → 新增店铺」，选择租户、填写店铺名称与编码并指定首任店铺管理员；切换为首任管理员身份即可进入新店。详见[店铺创建与授权规则](docs/frontend/SHOP-CREATION.md)。
 
 | 切换店铺 | 演示角色 | 成员状态 |
 | :---: | :---: | :---: |
@@ -46,7 +66,7 @@
 
 ## 本地运行
 
-建议使用 Node.js 22.12+ 和 npm。
+建议使用 **Node.js 22.12+** 和 **npm**。
 
 ```bash
 git clone --branch fronted --single-branch https://github.com/RXQ6/Xury-Ops.git
@@ -55,11 +75,13 @@ npm ci
 npm run dev
 ```
 
-打开终端输出的地址，通常为 `http://127.0.0.1:5173`。本地与线上演示分别保存各自的业务变更、身份和会话。需要查看初始数据时，可使用新的浏览器配置文件。
+打开终端输出的地址（默认 `http://127.0.0.1:5173`）。本地与线上演示各自保存在浏览器的本地存储中；如需恢复初始演示数据，使用新的浏览器配置文件或清除站点数据即可。
 
-## 开发与验收
+如需连接真实 Java 后端与 PostgreSQL，请查看 [Java 联调工作区说明](apps/web-admin/LIVE.md)（运行 `npm run dev:live`）。
 
-前端采用 React 19、TypeScript、Vite、React Router 和 TanStack Query。界面使用 Tailwind CSS、Radix、自建 shadcn/ui 风格组件、Lucide 和 ECharts。
+## 技术栈与验收
+
+前端采用 **React 19**、**TypeScript**、**Vite 7**、**React Router** 和 **TanStack Query**，界面与可视化基于 **Tailwind CSS**、**Radix UI**、自建 shadcn/ui 风格组件、**Lucide** 和 **ECharts**；演示 API 与经营助手流式调查通过 **MSW** 在浏览器端驱动。
 
 | 目标 | 入口 |
 | --- | --- |
@@ -67,6 +89,8 @@ npm run dev
 | 对照业务和接口 | [开发手册](docs/README.md) · [OpenAPI 3.1](packages/contracts/openapi.yaml) · [SSE 事件](docs/api/STREAMS.md) |
 | 复现验收与部署 | [测试与部署手册](docs/OPERATIONS.md) · [GitHub Pages 工作流](.github/workflows/pages.yml) |
 
-**2026-12-14 本地验收**通过 6 项 Vitest 单元测试、44 项 Playwright 浏览器测试、TypeScript 检查和生产构建。覆盖范围及截图见[前端交付记录](docs/frontend/DELIVERY.md)。
+推送到 `fronted` 分支后，GitHub Actions 会自动执行 `npm ci` → `npm test` → `npm run build -- --base "$PAGES_BASE_PATH/"` 并部署至 GitHub Pages。
 
-经营助手根据预设规则和模拟数据生成回复与报告。当前版本尚未接入 Java 业务服务、真实模型、Agent Harness、长期记忆或知识库。
+**2026-12-26 本地回归**通过 **9 项 Vitest 单元测试**、**44 项 Playwright 端到端浏览器测试**、TypeScript 类型检查与 `/Xury-Ops/` 生产构建。历史验收记录见[前端交付记录](docs/frontend/DELIVERY.md)。
+
+> 当前在线演示与 `npm run dev` 中的经营助手根据预设规则和模拟数据生成回复与报告，尚未接入真实大模型、Agent Harness、长期记忆或知识库。

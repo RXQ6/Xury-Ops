@@ -91,6 +91,78 @@ textarea.ui-field {resize:vertical;min-height:88px;line-height:1.65}
 .ui-action-list {width:168px;padding:5px}
 .ui-option[data-disabled] {opacity:.5;cursor:not-allowed}
 .ui-hint {z-index:150;max-width:240px;background:var(--foreground);color:var(--card);font-size:12px;padding:5px 9px;border-radius:6px;animation:ui-reveal .12s ease-out}
+@keyframes glass-pop {
+  from { opacity: 0; transform: translateY(4px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.ui-glass-tip {
+  z-index: 160;
+  min-width: 172px;
+  max-width: min(260px, calc(100vw - 24px));
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  background: rgba(255, 255, 255, 0.93);
+  color: var(--foreground);
+  font-size: 12px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 14px 32px -8px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06);
+  animation: glass-pop .16s cubic-bezier(.22, 1, .36, 1);
+  pointer-events: none;
+}
+.dark .ui-glass-tip {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(20, 20, 25, 0.90);
+  box-shadow: 0 16px 36px -6px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.glass-tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+  font-weight: 650;
+  font-size: 12px;
+}
+.glass-tip-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.glass-tip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--emphasis);
+  box-shadow: 0 0 6px var(--emphasis);
+}
+.glass-tip-dot[data-tone="positive"] { background: var(--positive); box-shadow: 0 0 6px var(--positive); }
+.glass-tip-dot[data-tone="negative"] { background: var(--negative); box-shadow: 0 0 6px var(--negative); }
+.glass-tip-dot[data-tone="muted"] { background: var(--comparison); box-shadow: none; }
+.glass-tip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 3px;
+}
+.glass-tip-row span { color: var(--muted-foreground); }
+.glass-tip-row strong { font-weight: 650; }
+.glass-tip-foot {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 11.5px;
+}
+.glass-tip-foot span { color: var(--muted-foreground); }
 dialog[open] {box-shadow:var(--overlay);animation:ui-reveal .18s var(--ease-out)}
 dialog[open]::backdrop {background:rgb(17 21 38 / 34%);animation:ui-fade .15s}
 .dark dialog[open]::backdrop {background:rgb(0 0 0 / 53%)}

@@ -39,6 +39,7 @@ function reportFor(shopId:string, scenario:Scenario, target:string, period:'week
   const dataset = loadData();
   const source = salesOverview(shopId,period);
   const evidence:Evidence[] = [];
+  let breakdown: { label:string; amount:string }[] | undefined;
   let headline = '当前范围暂无可用经营数据';
   let summary = '请检查店铺范围或导入数据后重试。';
   let recommendation = '核对数据覆盖范围。';
@@ -46,10 +47,25 @@ function reportFor(shopId:string, scenario:Scenario, target:string, period:'week
   if (scenario==='profit' || scenario==='combined') {
     const profit = source.metrics.find(item=>item.id==='profit');
     const revenue = source.metrics.find(item=>item.id==='revenue');
+    const gross = source.metrics.find(item=>item.id==='gross');
     if (profit && revenue) {
       const delta = Number(profit.current)-Number(profit.previous);
+      const revDelta = Number(revenue.current)-Number(revenue.previous);
       headline = '经营贡献利润'+(delta<0?'下降':'变动')+' '+money(Math.abs(delta));
-      summary = source.currentLabel+' 对比 '+source.comparisonLabel+'，净销售收入由 '+money(revenue.previous)+' 变为 '+money(revenue.current)+'。';
+      if (gross) {
+        const costChange = (Number(revenue.current)-Number(gross.current))-(Number(revenue.previous)-Number(gross.previous));
+        const opexChange = (Number(gross.current)-Number(profit.current))-(Number(gross.previous)-Number(profit.previous));
+        breakdown = [
+          { label:'商品成本', amount:String(costChange) },
+          { label:'广告及其他', amount:String(opexChange) },
+        ].filter(item => Number(item.amount) > 0);
+        summary = source.currentLabel+' 对比 '+source.comparisonLabel+'，净销售收入 '+(revDelta>=0?'+':'−')+money(Math.abs(revDelta))+
+          '，商品成本 '+(costChange>=0?'+':'−')+money(Math.abs(costChange))+
+          '，广告及其他 '+(opexChange>=0?'+':'−')+money(Math.abs(opexChange))+
+          '，贡献利润净'+(delta>=0?'增加 ':'减少 ')+money(Math.abs(delta))+'。';
+      } else {
+        summary = source.currentLabel+' 对比 '+source.comparisonLabel+'，净销售收入由 '+money(revenue.previous)+' 变为 '+money(revenue.current)+'。';
+      }
       evidence.push({ id:'revenue',title:'净销售收入',summary:money(revenue.previous)+' → '+money(revenue.current),path:path+'/analytics/sales?window='+period });
       evidence.push({ id:'profit',title:'经营贡献利润',summary:money(profit.previous)+' → '+money(profit.current),path:path+'/analytics/profit?window='+period });
       recommendation = '进一步核对广告消耗、商品成本和直接运营费用。';
@@ -77,7 +93,7 @@ function reportFor(shopId:string, scenario:Scenario, target:string, period:'week
     for (const item of items.slice(0,5)) evidence.push({id:item.id,title:String(item.name),summary:'消耗 '+money(item.spend)+' · 归因 '+money(item.revenue)+' · ROAS '+item.roas,path:path+'/marketing/ads/'+item.id});
   }
   const scopeNote=scenario==='inventory'?'库存依据为任务启动时的店铺快照。':scenario==='ads'?'广告归因收入以模拟日统计为准。':'销售与广告使用独立口径。';
-  return { id,title:scenarios[scenario],headline,summary,evidence,recommendation,
+  return { id,title:scenarios[scenario],headline,summary,evidence,recommendation,breakdown,
     limits:['本报告由固定规则与演示数据生成。',scopeNote],metricVersion:'经营口径 v1',
     generatedAt:new Date(Date.parse(startedAt)+stepCount*eventInterval).toISOString(),asOf:scenario==='inventory'?startedAt:source.asOf };
 }

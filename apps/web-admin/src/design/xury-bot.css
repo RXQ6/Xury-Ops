@@ -1,0 +1,133 @@
+@keyframes xuryHop {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg) scale(1, 1); }
+  25% { transform: translateY(-4px) rotate(1.2deg) scale(0.98, 1.03); }
+  50% { transform: translateY(-1px) rotate(2deg) scale(1.02, 0.98); }
+  75% { transform: translateY(-5px) rotate(-1deg) scale(0.98, 1.03); }
+}
+@keyframes xuryBlink {
+  0%, 42%, 47%, 88%, 92%, 100% { transform: scaleY(1); }
+  44.5%, 90% { transform: scaleY(0.12); }
+}
+@keyframes xuryBowWiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-4deg); }
+  55% { transform: rotate(4.5deg); }
+  80% { transform: rotate(-2deg); }
+}
+@keyframes xurySettle {
+  0% { transform: scale(1.08, 0.90); }
+  45% { transform: scale(0.96, 1.06); }
+  75% { transform: scale(1.02, 0.98); }
+  100% { transform: scale(1, 1); }
+}
+
+.xury-bot {
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: visible;
+  filter: drop-shadow(0 4px 8px rgba(217, 154, 6, 0.30));
+  transform-origin: center 82%;
+  transition: transform .22s cubic-bezier(.22, 1, .36, 1), filter .22s ease;
+}
+.xury-bot.animated {
+  animation: xuryHop 3.8s ease-in-out infinite;
+}
+.xury-bot .xury-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xuryBlink 4.8s ease-in-out infinite;
+}
+.xury-bot .xury-face {
+  transition: transform .14s ease-out;
+}
+.xury-bot .xury-bowtie {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform .2s ease;
+}
+.xury-bot.animated .xury-bowtie {
+  animation: xuryBowWiggle 3.8s ease-in-out infinite;
+}
+.xury-bot.mood-happy,
+.xury-bot.mood-drag {
+  filter: drop-shadow(0 7px 14px rgba(217, 154, 6, 0.42));
+}
+.xury-bot.mood-drag {
+  animation: none;
+  transform: scale(1.08);
+}
+.xury-bot.just-dropped {
+  animation: xurySettle .38s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.xury-launcher:hover .xury-bot,
+.assistant-head:hover .xury-bot {
+  transform: translateY(-2px) rotate(-5deg) scale(1.08);
+}
+
+/* Draggable floating "xury >" buddy launcher */
+.xury-launcher {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: grab;
+  background: transparent;
+  border: 0;
+  padding: 2px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform .26s cubic-bezier(.22, 1, .36, 1), left .28s cubic-bezier(.22, 1, .36, 1), top .28s cubic-bezier(.22, 1, .36, 1);
+}
+.xury-launcher[data-dragging="true"] {
+  cursor: grabbing;
+  transition: none;
+}
+.xury-launcher:focus-visible {
+  outline: 2px solid var(--focus-line);
+  outline-offset: 4px;
+  border-radius: 18px;
+}
+.xury-launcher-mascot {
+  margin-bottom: -7px;
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+.xury-launcher-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 10px 4px 12px;
+  border-radius: 999px;
+  background: #141418;
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 660;
+  letter-spacing: -0.01em;
+  box-shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+  transition: box-shadow .2s ease, transform .2s ease;
+}
+.xury-launcher:hover .xury-launcher-pill {
+  box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.xury-launcher-pill svg { color: #a1a1aa; }
+.dark .xury-launcher-pill {
+  background: #1c1c22;
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 26px -4px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xury-bot.animated,
+  .xury-bot .xury-eyes,
+  .xury-bot.animated .xury-bowtie,
+  .xury-bot.just-dropped {
+    animation: none;
+  }
+  .xury-launcher { transition: none; }
+}

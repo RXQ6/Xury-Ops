@@ -1,4 +1,4 @@
-import { ChartNoAxesCombined, ChartPie, Bell, Boxes, ClipboardCheck, ShieldCheck, Megaphone, Package, Settings, ShoppingBag, Users, Sparkles, type LucideIcon } from 'lucide-react';
+import { Bot, ChartNoAxesCombined, ChartPie, Bell, Boxes, ClipboardCheck, ShieldCheck, Megaphone, Package, Settings, ShoppingBag, Users, type LucideIcon } from 'lucide-react';
 import { canRead, type DemoRole, type Resource } from '../api/commerce';
 import { modules } from '../features/business-config';
 
@@ -6,7 +6,7 @@ type LinkSpec = [string,string,LucideIcon,Resource?];
 type Group = {label:string; links:LinkSpec[]};
 const groups:Group[] = [
   {label:'工作空间',links:[
-    ['overview','经营概览',ChartNoAxesCombined],['analytics/sales','经营分析',ChartPie],['agent','经营助手',Sparkles]
+    ['overview','经营概览',ChartNoAxesCombined],['analytics/sales','经营分析',ChartPie],['agent','经营助手',Bot]
   ]},
   {label:'店铺业务',links:[
     ['products','商品',Package,'products'],['orders','订单',ShoppingBag,'orders'],

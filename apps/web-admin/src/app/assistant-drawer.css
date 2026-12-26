@@ -1,0 +1,418 @@
+/* Scheme C exact structure (soft tinted reply card + stacked bar + clean divider + -> composer)
+   paired with Scheme A cobalt primary palette and Image 2 dockable/resizable side panel. */
+@keyframes assistantSlideIn {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes assistantCardPop {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.assistant-panel {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 8px 8px 8px 0;
+  background: var(--background);
+  animation: assistantSlideIn .28s cubic-bezier(.22, 1, .36, 1) both;
+}
+.assistant-turn {
+  display: grid;
+  gap: 12px;
+  animation: assistantCardPop .3s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+/* Drag-to-resize handle on left edge of docked panel */
+.assistant-resizer {
+  position: absolute;
+  left: -4px;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  z-index: 12;
+  cursor: col-resize;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.assistant-resizer::after {
+  content: "";
+  width: 2px;
+  height: 44px;
+  border-radius: 999px;
+  background: transparent;
+  transition: background-color .14s, height .14s;
+}
+.assistant-resizer:hover::after,
+.assistant-resizer:focus-visible::after,
+.assistant-resizer[data-dragging="true"]::after {
+  background: var(--emphasis);
+  height: 100%;
+  border-radius: 0;
+}
+.assistant-resizer:focus-visible { outline: none; }
+
+.assistant-shell {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--assistant-surface);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.assistant-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 11px 0 14px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.assistant-mark {
+  display: inline-grid;
+  place-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 3px 8px -2px rgba(79, 70, 229, 0.42);
+  flex-shrink: 0;
+}
+.dark .assistant-mark {
+  background: linear-gradient(135deg, #818cf8 0%, #4f46e5 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 3px 10px -2px rgba(129, 140, 248, 0.45);
+}
+.assistant-head h2 {
+  font-size: 13.5px;
+  font-weight: 660;
+  color: var(--foreground);
+  white-space: nowrap;
+}
+.assistant-scope-pill {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 540;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.assistant-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.assistant-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scrollbar-width: thin;
+}
+
+.assistant-welcome {
+  display: grid;
+  gap: 12px;
+  padding-top: 6px;
+}
+.assistant-welcome-hero {
+  display: grid;
+  gap: 5px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--assistant-tint);
+  border: 1px solid var(--border);
+}
+.assistant-welcome-hero h3 {
+  font-size: 14.5px;
+  font-weight: 660;
+  color: var(--foreground);
+}
+.assistant-welcome-hero p {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+.assistant-prompts {
+  display: grid;
+  gap: 7px;
+}
+.assistant-prompt-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  text-align: left;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  transition: border-color .12s, background-color .12s;
+}
+.assistant-prompt-card > svg:first-child {
+  margin-top: 2px;
+  color: var(--emphasis);
+  flex-shrink: 0;
+}
+.assistant-prompt-card span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.assistant-prompt-card strong { font-size: 12.5px; font-weight: 600; line-height: 1.35; }
+.assistant-prompt-card small { font-size: 11.5px; color: var(--muted-foreground); line-height: 1.4; }
+.assistant-prompt-card:hover {
+  border-color: color-mix(in srgb, var(--emphasis) 40%, var(--border));
+  background: color-mix(in srgb, var(--accent) 26%, var(--card));
+}
+
+/* Exact Image 1 message turn styling */
+.assistant-turn {
+  display: grid;
+  gap: 12px;
+}
+.assistant-user {
+  justify-self: end;
+  max-width: 88%;
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: var(--assistant-bubble);
+  color: var(--foreground);
+  font-size: 12.5px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+.assistant-card-reply {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 13px;
+  background: var(--assistant-tint);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.assistant-reply-headline {
+  font-size: 14px;
+  font-weight: 680;
+  letter-spacing: -0.015em;
+  color: var(--foreground);
+  line-height: 1.35;
+}
+.assistant-reply-summary {
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--foreground) 88%, var(--muted-foreground));
+  line-height: 1.6;
+}
+
+/* Signature segmented horizontal cost breakdown bar from Image 1 (in Scheme A cobalt ramp) */
+.assistant-stack-wrap {
+  display: grid;
+  gap: 5px;
+  margin-top: 2px;
+}
+.assistant-stack-bar {
+  display: flex;
+  height: 12px;
+  gap: 2.5px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--muted);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+.assistant-stack-seg {
+  height: 100%;
+  min-width: 10px;
+  transition: flex-grow .5s cubic-bezier(.22, 1, .36, 1), filter .16s ease;
+}
+.assistant-stack-seg:hover { filter: brightness(1.07); }
+.assistant-stack-seg:first-child {
+  border-radius: 5px 2px 2px 5px;
+  background: linear-gradient(180deg, #6366f1 0%, #4338ca 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
+}
+.assistant-stack-seg:nth-child(2) {
+  background: linear-gradient(180deg, #a5b4fc 0%, #6366f1 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+.assistant-stack-seg:nth-child(3) {
+  border-radius: 2px 5px 5px 2px;
+  background: linear-gradient(180deg, #cbd5e1 0%, #94a3b8 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+.assistant-stack-seg:last-child { border-top-right-radius: 5px; border-bottom-right-radius: 5px; }
+.assistant-stack-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.assistant-evidence-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.assistant-evidence-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 11.5px;
+  font-weight: 520;
+  box-shadow: 0 1px 1px rgba(15, 23, 42, 0.03);
+  transition: border-color .12s, color .12s, background-color .12s;
+}
+.assistant-evidence-pill b { color: var(--emphasis); font-weight: 660; }
+.assistant-evidence-pill:hover {
+  border-color: var(--emphasis);
+  color: var(--emphasis);
+  background: var(--accent);
+}
+.assistant-reply-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  font-size: 11.5px;
+}
+.assistant-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--emphasis);
+  font-weight: 580;
+}
+.assistant-link:hover { text-decoration: underline; }
+
+/* Bottom dock with exact Image 1 hairline divider + pill chips + -> send button */
+.assistant-footer {
+  border-top: 1px solid var(--border);
+  padding: 10px 12px 12px;
+  display: grid;
+  gap: 9px;
+  flex-shrink: 0;
+  background: var(--assistant-surface);
+}
+.assistant-followups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.assistant-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 11.5px;
+  font-weight: 480;
+  transition: border-color .12s, background-color .12s;
+}
+.assistant-chip svg { color: var(--muted-foreground); }
+.assistant-chip:hover {
+  border-color: color-mix(in srgb, var(--emphasis) 42%, var(--border));
+  background: var(--muted);
+}
+
+.assistant-composer {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 76px;
+  padding: 10px 44px 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  transition: border-color .14s, box-shadow .14s;
+}
+.assistant-composer:focus-within {
+  border-color: var(--focus-line);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+.assistant-composer textarea {
+  width: 100%;
+  min-height: 52px;
+  max-height: 120px;
+  resize: none;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--foreground);
+}
+.assistant-send {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 8px;
+}
+
+.assistant-shade { display: none; }
+
+/* Docked side-by-side from >= 960px (so 978px+ panes never blur out the dashboard!).
+   Only fall back to solid opaque overlay drawer on tablet portrait & mobile (< 960px). */
+@media (max-width: 959px) {
+  .assistant-panel {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 40;
+    width: min(360px, 94vw);
+    padding: 0;
+    background: var(--assistant-surface);
+    border-left: 1px solid var(--border);
+    box-shadow: var(--overlay);
+  }
+  .assistant-resizer { display: none; }
+  .assistant-shell {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--assistant-surface);
+  }
+  .assistant-shade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: rgba(15, 23, 42, 0.34);
+    backdrop-filter: blur(2px);
+  }
+}

@@ -24,7 +24,7 @@ export function Breakdown({ data, scope, range, mode }: {
     ['经营贡献利润', profit],
   ];
   const format = (value: number) => Number.isFinite(value) ? amount(value, 'CNY') : '—';
-  return <aside className="signals" aria-label={title}>
+  return <aside className="signals-legacy" aria-label={title}>
     <div className="signal-summary">
       <h2><ChartNoAxesCombined size={16} aria-hidden/>{title}</h2>
       <dl className="my-3 divide-y divide-border tabular-nums">

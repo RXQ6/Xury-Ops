@@ -14,6 +14,7 @@ export type Evidence = { id:string; title:string; summary:string; path:string };
 export type Report = {
   id:string; title:string; headline:string; summary:string; generatedAt:string; asOf:string; metricVersion?:string;
   evidence:Evidence[]; limits:string[]; recommendation:string;
+  breakdown?:{ label:string; amount:string }[];
 };
 export type Run = {
   id:string; shopId:string; sessionId:string; title:string; scenario:Scenario; status:RunStatus;

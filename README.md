@@ -1,16 +1,50 @@
-# Xury Ops
+<div align="center">
 
-**面向电商运营团队的多店铺 AI-Native 经营工作台。** 采用清晰克制的浅色 / 曜石黑双主题界面，围绕销售、利润、库存与广告四大视图展开，右侧常驻可伸缩的 **Xury 经营助手**，让运营同学从异常指标出发、核对数据证据，再回到订单、库存与审批流程闭环处理。
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/frontend/screenshots/readme-hero-dark.webp" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/frontend/screenshots/readme-hero-light.webp" />
+  <img alt="Xury Ops — AI-Native 液态晶莹多店铺经营工作台" src="docs/frontend/screenshots/readme-hero-light.webp" width="100%" />
+</picture>
 
-[打开在线演示](https://rxq6.github.io/Xury-Ops/) · [前端开发指南](apps/web-admin/README.md) · [产品需求](AI-Native-Ecommerce-PRD.md) · [接口手册](docs/api/README.md) · [验收记录](docs/frontend/DELIVERY.md)
+<br />
 
+<p>
+  <a href="https://rxq6.github.io/Xury-Ops/"><img alt="Live Demo" src="https://img.shields.io/badge/在线演示-Live_Demo-4f46e5?style=for-the-badge" /></a>
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-0f172a?style=for-the-badge&logo=react&logoColor=61dafb" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-1e293b?style=for-the-badge&logo=typescript&logoColor=818cf8" />
+  <img alt="Vite 7" src="https://img.shields.io/badge/Vite-7-312e81?style=for-the-badge&logo=vite&logoColor=a5b4fc" />
+  <img alt="Playwright" src="https://img.shields.io/badge/E2E-44%2F44_Passed-059669?style=for-the-badge" />
+</p>
+
+<p>
+  <b>面向电商运营团队的多店铺 AI-Native 经营工作台</b><br />
+  围绕销售、利润、库存与广告四大视图展开，搭配右侧可伸缩的 <b>Xury 经营助手</b> 与全屏 <b>3D 立体玻璃 AI Studio</b>，<br />
+  让运营同学从异常指标出发、核对数据证据，再回到订单、库存与审批流程闭环处理。
+</p>
+
+<p>
+  <a href="https://rxq6.github.io/Xury-Ops/"><b>打开在线演示</b></a> ·
+  <a href="apps/web-admin/README.md">前端开发指南</a> ·
+  <a href="AI-Native-Ecommerce-PRD.md">产品需求</a> ·
+  <a href="docs/api/README.md">接口手册</a> ·
+  <a href="docs/frontend/DELIVERY.md">验收记录</a>
+</p>
+
+</div>
+
+> [!TIP]
 > `npm run dev:live` 可打开独立的 [Java 联调工作区](apps/web-admin/LIVE.md)，连接真实会话与 PostgreSQL 数据。
 
+> [!NOTE]
 > 默认 `npm run dev` 和在线演示提供可交互的前端演示模式。业务请求与经营助手由 MSW 在浏览器内模拟，无需 API Key、Java 服务或数据库；请仅使用演示数据，避免输入真实客户信息。
 
 [![青禾旗舰店浅色经营概览，包含五项波浪微图 KPI、立体利润趋势、浮雕瀑布拆解与右侧经营助手](docs/frontend/screenshots/overview-light.png)](https://rxq6.github.io/Xury-Ops/#/shops/flagship/overview)
 
-[深色概览](docs/frontend/screenshots/overview-dark.png) · [手机视图](docs/frontend/screenshots/overview-390.png) · [利润分析](docs/frontend/screenshots/analytics-profit.png) · [销售分析](docs/frontend/screenshots/analytics-sales.png) · [库存管理](docs/frontend/screenshots/inventory-light.png) · [商品预览](docs/frontend/screenshots/product-preview.png) · [运行诊断](docs/frontend/screenshots/governance-run.png) · [店铺设置](docs/frontend/screenshots/settings-shop.png)
+<div align="center">
+
+[深色概览](docs/frontend/screenshots/overview-dark.png) · [手机视图](docs/frontend/screenshots/overview-390.png) · [利润分析](docs/frontend/screenshots/analytics-profit.png) · [销售分析](docs/frontend/screenshots/analytics-sales.png) · [库存管理](docs/frontend/screenshots/inventory-light.png) · [商品预览](docs/frontend/screenshots/product-preview.png) · [运行诊断](docs/frontend/screenshots/governance-run.png) · [店铺设置](docs/frontend/screenshots/settings-shop.png) · [AI Studio](docs/frontend/screenshots/workbench-light.png)
+
+</div>
 
 ## 界面亮点
 
@@ -37,6 +71,10 @@
 | 运行诊断 · 双栏链路追踪 | 店铺设置 · 偏好与会话工作台 |
 | :---: | :---: |
 | ![治理运行诊断双栏视图，展示 3 节点执行管道、结论摘要、垂直时间轴与调查上下文](docs/frontend/screenshots/governance-run.png) | ![店铺设置双栏工作台，支持外观主题、导航栏与助手偏好实时切换](docs/frontend/screenshots/settings-shop.png) |
+
+| 经营助手 · 浅色立体玻璃 AI Studio | 经营助手 · 深色曜石蓝玻璃 AI Studio |
+| :---: | :---: |
+| ![全屏经营助手浅色三栏立体玻璃工作台与居中 Xury 浮雕舱](docs/frontend/screenshots/workbench-light.png) | ![全屏经营助手深色曜石蓝玻璃工作台](docs/frontend/screenshots/workbench-dark.png) |
 
 ## 先试一次利润调查
 

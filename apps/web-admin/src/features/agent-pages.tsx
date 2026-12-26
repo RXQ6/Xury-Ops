@@ -27,9 +27,9 @@ export function AgentHome(props: Scope & { shopName: string }) {
 }
 
 const suggestedQuestions = [
-  { text: '最近 7 天利润为什么下降？', label: '利润变化', icon: ChartNoAxesCombined },
-  { text: '哪些 SKU 即将缺货？', label: '库存风险', icon: Boxes },
-  { text: '广告计划的 ROAS 表现如何？', label: '广告表现', icon: Megaphone },
+  { text: '最近 7 天利润为什么下降？', label: '利润变化', icon: ChartNoAxesCombined, tone: 'indigo' },
+  { text: '哪些 SKU 即将缺货？', label: '库存风险', icon: Boxes, tone: 'sky' },
+  { text: '广告计划的 ROAS 表现如何？', label: '广告表现', icon: Megaphone, tone: 'amber' },
 ];
 
 function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope & { shopName: string; sessionId?: string }) {
@@ -271,18 +271,28 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
             <Button variant="ghost" onClick={() => void Promise.all([notes.refetch(), runs.refetch()])}>重试加载</Button>
           </div>}
           {!sessionLoading && !sessionError && !turns.length && <div className="agent-start">
-            <XuryBot size={52} animated />
+            <div className="agent-hero-orb" aria-hidden>
+              <XuryBot size={54} animated />
+            </div>
             <h2>今天想了解店铺的什么？</h2>
             <p>询问利润变化、库存风险或广告表现，查看结论和经营数据。</p>
             <div className="agent-suggestions">
-              {suggestedQuestions.slice(0, canSeeAds ? undefined : 2).map(({ text, label, icon: Icon }) => <button type="button" key={text}
+              {suggestedQuestions.slice(0, canSeeAds ? undefined : 2).map(({ text, label, icon: Icon, tone }) => <button type="button" key={text}
+                data-tone={tone}
                 disabled={send.isPending} onClick={() => {
                   setQuestion(text);
                   setScenario('');
                   setTarget('');
                   input.current?.focus();
                 }}>
-                <Icon size={16} aria-hidden /><span className="min-w-0"><small>{label}</small><span>{text}</span></span><ArrowUpRight size={14} aria-hidden />
+                <span className="agent-prompt-head">
+                  <span className="crystal-tile" data-tone={tone} aria-hidden><Icon size={16} aria-hidden /></span>
+                  <ArrowUpRight size={15} className="agent-prompt-arrow" aria-hidden />
+                </span>
+                <span className="agent-prompt-copy">
+                  <small>{label}</small>
+                  <strong>{text}</strong>
+                </span>
               </button>)}
             </div>
           </div>}

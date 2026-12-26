@@ -86,7 +86,7 @@ export function SessionRail({ sessions, loading, error, retry, base, sessionId, 
       <h2 className="text-sm font-semibold">会话历史</h2>
       {onClose && <Button variant="ghost" aria-label="关闭会话历史" className="size-8 min-h-0 p-0" onClick={onClose}><X size={16} aria-hidden /></Button>}
     </div>
-    <Button asChild variant="outline" className="mt-3 w-full justify-start"><Link to={base} onClick={onNew}><Plus size={16} aria-hidden />新对话</Link></Button>
+    <Button asChild variant="outline" className="agent-new-btn mt-3 w-full justify-start"><Link to={base} onClick={onNew}><Plus size={16} aria-hidden />新对话</Link></Button>
     <label className="agent-search mt-3">
       <Search size={15} aria-hidden />
       <input type="search" aria-label="搜索对话" placeholder="搜索对话" value={search} onChange={event => setSearch(event.target.value)} />

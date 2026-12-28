@@ -352,6 +352,7 @@ function ChatRun({ run, stream, showInspector, cancel, retry, stopping, busy }: 
   busy: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [hoveredEv, setHoveredEv] = useState<string | null>(null);
   const replay = useStream(run.id, run.shopId, expanded && !stream, true);
   const steps = (stream?.events ?? replay.events).filter(event => event.type === 'plan.updated').at(-1)?.payload.steps;
   const toolEvents = (stream?.events ?? replay.events).filter(event => event.type === 'tool.started' || event.type === 'tool.completed' || event.type === 'tool.failed');
@@ -372,7 +373,13 @@ function ChatRun({ run, stream, showInspector, cancel, retry, stopping, busy }: 
       {report && <>
         <p className="agent-headline"><span>{report.headline}</span>{report.evidence.map((item, index) => <button key={item.id} type="button"
           aria-label={'查看证据 ' + (index + 1) + '：' + item.title}
-          className="agent-citation" onClick={event => showInspector({ view: 'evidence', runId: run.id, evidenceId: item.id }, event.currentTarget)}>
+          className="agent-citation"
+          data-active={hoveredEv === item.id || undefined}
+          onMouseEnter={() => setHoveredEv(item.id)}
+          onMouseLeave={() => setHoveredEv(null)}
+          onFocus={() => setHoveredEv(item.id)}
+          onBlur={() => setHoveredEv(null)}
+          onClick={event => showInspector({ view: 'evidence', runId: run.id, evidenceId: item.id }, event.currentTarget)}>
           {index + 1}
         </button>)}</p>
         <p className="agent-summary">{report.summary}</p>

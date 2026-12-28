@@ -1,6 +1,6 @@
 /* Liquid Crystal Design System — optical translucency, ambient specular rims & couture data craft */
 
-/* Atmospheric pearl / sapphire aurora canvas behind frosted glass surfaces */
+/* Restrained glacial pearl / obsidian canvas behind frosted floating chrome */
 body::before {
   content: "";
   position: fixed;
@@ -8,19 +8,15 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(64rem 42rem at 8% -6%, rgba(99, 102, 241, 0.13) 0%, transparent 62%),
-    radial-gradient(56rem 38rem at 92% 4%, rgba(56, 189, 248, 0.12) 0%, transparent 58%),
-    radial-gradient(52rem 40rem at 52% 104%, rgba(167, 139, 250, 0.10) 0%, transparent 60%),
-    radial-gradient(38rem 30rem at 88% 82%, rgba(16, 185, 129, 0.065) 0%, transparent 58%),
-    linear-gradient(155deg, #f6f8fd 0%, #eef2fa 48%, #f3f5fc 100%);
+    radial-gradient(60rem 36rem at 6% -8%, rgba(99, 102, 241, 0.055) 0%, transparent 60%),
+    radial-gradient(52rem 34rem at 94% 2%, rgba(56, 189, 248, 0.048) 0%, transparent 56%),
+    linear-gradient(165deg, #f8fafd 0%, #f1f4fa 55%, #f4f6fb 100%);
 }
 :root.dark body::before {
   background:
-    radial-gradient(62rem 40rem at 12% -8%, rgba(99, 102, 241, 0.18) 0%, transparent 60%),
-    radial-gradient(52rem 36rem at 90% 6%, rgba(14, 165, 233, 0.11) 0%, transparent 56%),
-    radial-gradient(48rem 38rem at 48% 108%, rgba(139, 92, 246, 0.11) 0%, transparent 60%),
-    radial-gradient(36rem 28rem at 86% 84%, rgba(16, 185, 129, 0.06) 0%, transparent 58%),
-    linear-gradient(160deg, #07080d 0%, #090b12 52%, #07080e 100%);
+    radial-gradient(58rem 36rem at 10% -10%, rgba(99, 102, 241, 0.085) 0%, transparent 58%),
+    radial-gradient(48rem 32rem at 92% 4%, rgba(14, 165, 233, 0.055) 0%, transparent 54%),
+    linear-gradient(165deg, #07080d 0%, #090b11 60%, #07080d 100%);
 }
 
 @keyframes crystalRise {
@@ -32,18 +28,16 @@ body::before {
   50% { box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 0%, transparent); }
 }
 
-/* Primary frosted glass surface (used by tables, cards, details, forms, state views) */
+/* Primary content card surface (crisp matte-luminous contrast against floating glass chrome) */
 @layer components {
 .crystal-panel {
   position: relative;
   min-width: 0;
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   border: 1px solid var(--glass-border);
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  background: var(--surface-card);
   box-shadow: var(--glass-specular), var(--glass-shadow);
-  transition: border-color .2s var(--ease-out), box-shadow .24s var(--ease-out), background-color .2s ease;
+  transition: border-color .18s var(--ease-press), box-shadow .2s var(--ease-panel), background-color .18s ease;
 }
 .crystal-panel::before {
   content: "";
@@ -257,13 +251,16 @@ body::before {
   gap: 6px;
   height: 30px;
   padding-inline: 11px;
-  border-radius: 9px;
+  border-radius: var(--r-md);
   border: 1px solid transparent;
   font-size: 12.5px;
-  font-weight: 510;
+  font-weight: 500;
   color: var(--muted-foreground);
   white-space: nowrap;
-  transition: color .16s ease, background-color .18s var(--ease-out), border-color .18s ease, box-shadow .18s var(--ease-out);
+  transition: color .14s ease, background-color .14s var(--ease-press), border-color .14s ease, box-shadow .16s var(--ease-panel), transform 110ms var(--ease-press);
+}
+.resource-states button:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .resource-states button:hover {
   color: var(--foreground);
@@ -299,33 +296,53 @@ body::before {
   font-variant-numeric: tabular-nums;
 }
 .crystal-table thead th {
-  position: relative;
-  padding: 9.5px 15px;
-  font-size: 11.5px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 10px 14px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   color: var(--muted-foreground);
   background: var(--glass-thead);
   border-bottom: 1px solid var(--glass-divider);
 }
 .crystal-table tbody tr {
   position: relative;
-  transition: background-color .16s var(--ease-out), box-shadow .16s var(--ease-out);
+  transition: background-color .14s var(--ease-press), box-shadow .14s var(--ease-press);
 }
 .crystal-table tbody td {
-  padding: 9.5px 15px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--glass-row-line);
   vertical-align: middle;
   color: var(--foreground);
 }
+.crystal-table[data-density="compact"] thead th {
+  padding: 7px 12px;
+}
+.crystal-table[data-density="compact"] tbody td {
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
 .crystal-table tbody tr:last-child td { border-bottom: 0; }
 .crystal-table tbody tr:hover {
   background: var(--glass-row-hover);
-  box-shadow: inset 3px 0 0 var(--emphasis);
+  box-shadow: inset 2.5px 0 0 var(--emphasis);
 }
 .crystal-table tbody tr:focus-within {
   background: var(--glass-row-hover);
-  box-shadow: inset 3px 0 0 var(--emphasis);
+  box-shadow: inset 2.5px 0 0 var(--emphasis);
+}
+.crystal-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity .14s var(--ease-press);
+}
+.crystal-table tbody tr:hover .crystal-row-actions,
+.crystal-table tbody tr:focus-within .crystal-row-actions {
+  opacity: 1;
 }
 .crystal-table td:first-child { position: relative; }
 .crystal-table tbody tr:hover .crystal-row-arrow {

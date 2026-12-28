@@ -77,9 +77,10 @@
   margin-block: 1.5px;
   color: color-mix(in srgb, var(--foreground) 72%, var(--rail));
   font-size: 13px;
-  font-weight: 480;
-  transition: background-color .12s, color .12s, box-shadow .12s;
+  font-weight: 500;
+  transition: background-color .12s, color .12s, box-shadow .12s, transform 110ms var(--ease-press);
 }
+.rail-group a:active { transform: scale(0.98); }
 .rail-group svg { stroke-width: 1.75; color: var(--muted-foreground); flex-shrink: 0; }
 .rail-group a:hover, .identity:hover { background: color-mix(in srgb, var(--muted) 90%, transparent); color: var(--foreground); }
 .rail-group a[aria-current] {
@@ -111,7 +112,7 @@
   height: 17px;
   padding-inline: 5px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   background: var(--muted);
   color: var(--muted-foreground);

@@ -19,6 +19,7 @@ import {modules} from '../business-config';
 
 import {apiPath, pagePath, itemPath, businessQuery, roleLabel, type Props} from './records';
 import {exportCsv} from './csv';
+import {readLocalStorage, writeLocalStorage} from '../../lib/storage';
 
 type ModuleMeta = { icon: ReactNode; subtitle: string; tone: string };
 export const moduleMeta: Record<Resource, ModuleMeta> = {
@@ -220,6 +221,7 @@ export function BusinessList({ shopId, profile, resource, fixed, embedded = fals
   const heading = title ?? config.title;
   const selectable=resource==='products'&&!embedded;
   const [selection,setSelection]=useState<string[]>([]);
+  const [density,setDensity]=useState<'comfortable'|'compact'>(()=>readLocalStorage('xury-table-density')==='compact'?'compact':'comfortable');
   useEffect(()=>setSelection([]),[page,q,status,warehouse]);
   const rows=query.data?.items??[];
   const selected=selection.filter(id=>rows.some(row=>row.id===id));
@@ -264,13 +266,17 @@ export function BusinessList({ shopId, profile, resource, fixed, embedded = fals
             onChange={value=>change({warehouse:value,page:''})} options={[{value:'',label:'全部仓库'},...choices(['华南仓','华东仓'])]}/>}
           {hasFilters && <Button type="button" variant="ghost" onClick={()=>change({q:'',status:'',warehouse:'',page:''})}>清除筛选</Button>}
           {!!query.data?.items.length && <Button type="button" onClick={() => exportCsv(heading, [config.columns.map(column=>column[1]),...exporting.map(record=>config.columns.map(column=>record[column[0]] ?? ''))])}><Download size={14} aria-hidden/>{selected.length?'导出所选 '+selected.length+' 项':'导出当前页'}</Button>}
+          {!embedded && !!query.data?.items.length && <div className="resource-states ml-auto" role="group" aria-label="表格密度">
+            <button type="button" aria-pressed={density==='comfortable'} onClick={()=>{setDensity('comfortable');writeLocalStorage('xury-table-density','comfortable');}}>舒适</button>
+            <button type="button" aria-pressed={density==='compact'} onClick={()=>{setDensity('compact');writeLocalStorage('xury-table-density','compact');}}>紧凑</button>
+          </div>}
         </form>
       </div>
       {query.isPending && <PageState bare kind="loading" message="正在加载记录…"/>}
       {query.isError && <PageState bare kind="error" message={query.error.message} retry={()=>void query.refetch()}/>}
       {query.data?.items.length === 0 && <PageState bare kind="empty" message={q||warehouse||status?'当前筛选没有结果。':'暂无记录。'}/>}
       {!!query.data?.items.length && <div className="overflow-x-auto">
-        <table className="crystal-table">
+        <table className="crystal-table" data-density={density}>
           <thead><tr>
             {selectable&&<th className="w-10 pl-4"><Checkbox mixed={selected.length>0&&selected.length<rows.length} aria-label="全选当前页" checked={selected.length===rows.length}
               onChange={e=>setSelection(e.target.checked?rows.map(item=>item.id):[])}/></th>}

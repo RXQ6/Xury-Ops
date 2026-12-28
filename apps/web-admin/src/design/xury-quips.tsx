@@ -1,5 +1,20 @@
 import { useSyncExternalStore, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { readLocalStorage, writeLocalStorage } from '../lib/storage';
+
+const QUIPS_PREF_KEY = 'xury-quips-enabled';
+
+export function isXuryQuipsEnabled(): boolean {
+  return readLocalStorage(QUIPS_PREF_KEY) !== 'off';
+}
+
+export function setXuryQuipsEnabled(enabled: boolean): void {
+  writeLocalStorage(QUIPS_PREF_KEY, enabled ? 'on' : 'off');
+  if (!enabled) {
+    quipsSnapshot = [];
+    emitChange();
+  }
+}
 
 export const XURY_QUIPS = [
   '你要带我去哪~',
@@ -61,7 +76,7 @@ function angleDiff(a: number, b: number): number {
 }
 
 export function spawnXuryQuipAt(cx: number, cy: number, radiusScale = 1) {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !isXuryQuipsEnabled()) return;
 
   let idx = Math.floor(Math.random() * XURY_QUIPS.length);
   if (idx === lastQuipIdx && XURY_QUIPS.length > 1) {

@@ -11,6 +11,7 @@ import { roleNames, type ListPage, type Session } from '../api/commerce';
 import { Button } from '../design/ui/button';
 import { PageHeading, panelClass, Status } from '../design/module-ui';
 import { businessQuery } from './commerce/records';
+import { isXuryQuipsEnabled, setXuryQuipsEnabled } from '../design/xury-quips';
 
 const roleSummaries: Record<Session['role'], string> = {
   admin: '拥有店铺全部业务读写、审批决策、成员角色与运行治理权限。',
@@ -48,6 +49,7 @@ export function ShopSettings({
 }: ShopSettingsProps) {
   const { pathname, search } = useLocation();
   const [launcherReset, setLauncherReset] = useState(false);
+  const [quipsOn, setQuipsOn] = useState(() => isXuryQuipsEnabled());
   const resetTimer = useRef<number | null>(null);
   useEffect(() => () => {
     if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
@@ -68,6 +70,7 @@ export function ShopSettings({
 
   function resetLauncher() {
     try { localStorage.removeItem('xury-launcher-pos'); } catch { /* ignore */ }
+    window.dispatchEvent(new Event('xury:reset-launcher'));
     setLauncherReset(true);
     if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
     resetTimer.current = window.setTimeout(() => setLauncherReset(false), 1800);
@@ -172,6 +175,35 @@ export function ShopSettings({
                 </button>
                 <button type="button" aria-pressed={!assistantOpen} onClick={() => onSetAssistantOpen(false)}>
                   收起
+                </button>
+              </div>
+            </div>
+
+            <div className="settings-row">
+              <div>
+                <strong>Xury 互动台词彩蛋</strong>
+                <p>点击或拖动 Xury 时弹出随机飘浮气泡（正式汇报时可一键关闭）</p>
+              </div>
+              <div className="resource-states shrink-0" role="group" aria-label="Xury 互动台词彩蛋">
+                <button
+                  type="button"
+                  aria-pressed={quipsOn}
+                  onClick={() => {
+                    setQuipsOn(true);
+                    setXuryQuipsEnabled(true);
+                  }}
+                >
+                  开启
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!quipsOn}
+                  onClick={() => {
+                    setQuipsOn(false);
+                    setXuryQuipsEnabled(false);
+                  }}
+                >
+                  关闭
                 </button>
               </div>
             </div>

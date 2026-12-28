@@ -52,12 +52,12 @@ export function RoleBanner({
   summary: string;
 }) {
   return (
-    <div className="crystal-inset flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <span className="inline-flex size-6 items-center justify-center rounded-full bg-emphasis/12 font-bold text-emphasis">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2.5 text-xs">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="inline-flex size-5 items-center justify-center rounded-full bg-emphasis/12 text-[11px] font-semibold text-emphasis">
           {profile.name.slice(0, 1)}
         </span>
-        <strong className="text-[13px] font-semibold text-foreground">
+        <strong className="font-semibold text-foreground">
           {profile.name} · {roleNames[role]}专席
         </strong>
         <span className="crystal-tag" data-tone={tone}>

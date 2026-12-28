@@ -494,6 +494,29 @@ function DrawerRun({
                 ))}
               </div>
             )}
+            <details className="assistant-tool-trace">
+              <summary>
+                <span>调用轨迹 · {run.scenario === 'inventory' ? '库存风险查询' : run.scenario === 'ads' ? '广告统计查询' : '经营指标查询'}</span>
+                <span className="tabular-nums text-muted-foreground">{report.metricVersion ?? '口径 v1'}</span>
+              </summary>
+              <div className="assistant-tool-trace-body">
+                <span>引用证据：{report.evidence.length} 条</span>
+                <span>周期：{run.period === 'fortnight' ? '近 14 天' : '近 7 天'}</span>
+                <span>快照：{report.asOf.slice(0, 10)}</span>
+              </div>
+            </details>
+            {run.scenario === 'inventory' && report.evidence.length > 0 && (
+              <Link
+                className="assistant-inline-proposal"
+                to={`/shops/${run.shopId}/approvals/new`}
+              >
+                <span>
+                  <strong>建议动作：发起补货审批提案</strong>
+                  <small>基于以上缺货风险证据快速提报</small>
+                </span>
+                <ArrowRight size={13} aria-hidden />
+              </Link>
+            )}
           </>
         ) : run.status === '运行中' ? (
           streamed ? (

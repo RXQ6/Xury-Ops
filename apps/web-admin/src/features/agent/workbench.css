@@ -61,7 +61,7 @@
 .agent-conversation {
   flex: 1;
 }
-/* Luminous internal ambient spotlight refracting inside the main AI crystal pane */
+/* Restrained internal ambient glow inside the main AI crystal pane */
 .agent-conversation::before {
   content: "";
   position: absolute;
@@ -69,17 +69,13 @@
   pointer-events: none;
   z-index: 0;
   background:
-    radial-gradient(38rem 22rem at 50% 18%, rgba(99, 102, 241, 0.13) 0%, transparent 66%),
-    radial-gradient(28rem 18rem at 20% 24%, rgba(56, 189, 248, 0.10) 0%, transparent 64%),
-    radial-gradient(30rem 20rem at 82% 28%, rgba(167, 139, 250, 0.10) 0%, transparent 64%),
-    radial-gradient(36rem 18rem at 50% 96%, rgba(99, 102, 241, 0.08) 0%, transparent 66%);
+    radial-gradient(36rem 20rem at 50% 14%, rgba(99, 102, 241, 0.06) 0%, transparent 64%),
+    radial-gradient(28rem 16rem at 82% 24%, rgba(56, 189, 248, 0.045) 0%, transparent 62%);
 }
 .dark .agent-conversation::before {
   background:
-    radial-gradient(38rem 22rem at 50% 16%, rgba(99, 102, 241, 0.22) 0%, transparent 66%),
-    radial-gradient(28rem 18rem at 18% 26%, rgba(14, 165, 233, 0.14) 0%, transparent 64%),
-    radial-gradient(30rem 20rem at 84% 28%, rgba(139, 92, 246, 0.16) 0%, transparent 64%),
-    radial-gradient(34rem 16rem at 50% 98%, rgba(99, 102, 241, 0.12) 0%, transparent 66%);
+    radial-gradient(36rem 20rem at 50% 14%, rgba(99, 102, 241, 0.11) 0%, transparent 64%),
+    radial-gradient(28rem 16rem at 82% 24%, rgba(14, 165, 233, 0.07) 0%, transparent 62%);
 }
 .agent-conversation > * {
   position: relative;
@@ -98,6 +94,16 @@
 }
 .dark .agent-conversation::after {
   background: linear-gradient(90deg, transparent, rgba(165, 180, 252, 0.45) 45%, rgba(125, 211, 252, 0.35) 65%, transparent);
+}
+
+.agent-citation[data-active="true"] {
+  transform: scale(1.12);
+  border-color: var(--emphasis);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+.agent-citation:active {
+  transform: scale(0.94);
+  transition: transform 100ms var(--ease-press);
 }
 
 .agent-conversation-heading,

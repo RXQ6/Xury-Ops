@@ -53,14 +53,12 @@
   gap: 4px;
   text-align: left;
   padding: 12px 13px 0;
-  background: var(--glass-bg);
+  background: var(--surface-card);
   border: 1px solid var(--glass-border);
-  border-radius: 16px;
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  border-radius: var(--r-lg);
   box-shadow: var(--card-shadow);
-  transition: transform .22s cubic-bezier(.22, 1, .36, 1), border-color .18s ease, box-shadow .22s ease, background-color .18s ease;
-  animation: waveLift .42s cubic-bezier(.22, 1, .36, 1) both;
+  transition: transform 120ms var(--ease-press), border-color .16s ease, box-shadow .18s var(--ease-panel), background-color .16s ease;
+  animation: waveLift .32s var(--ease-data) both;
   overflow: hidden;
 }
 .metric-card:nth-child(2) { animation-delay: 35ms; }
@@ -72,7 +70,7 @@
   border-color: var(--line-hover);
   box-shadow: var(--card-shadow-hover);
 }
-.metric-card:active { transform: translateY(0); }
+.metric-card:active { transform: scale(0.985); }
 .metric-card[aria-pressed="true"] {
   box-shadow: inset 0 2.5px 0 var(--emphasis), 0 8px 22px -10px color-mix(in srgb, var(--emphasis) 35%, transparent), var(--card-shadow-hover);
   border-color: color-mix(in srgb, var(--emphasis) 32%, var(--border));
@@ -107,13 +105,13 @@
 .delta-pill {
   display: inline-flex;
   align-items: center;
-  gap: 1.5px;
-  padding: 1.5px 5.5px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 620;
+  gap: 2px;
+  padding: 2px 6px;
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  font-weight: 600;
   white-space: nowrap;
-  line-height: 1.35;
+  line-height: 1.3;
   background: var(--muted);
   color: var(--muted-foreground);
 }

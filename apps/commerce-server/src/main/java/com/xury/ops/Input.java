@@ -32,13 +32,39 @@ record Input(Map<String, Object> data) {
   }
 
   int positive(String key) {
-    int n = Integer.parseInt(String.valueOf(data.get(key)));
+    Object raw = data.get(key);
+    require(raw instanceof Integer || raw instanceof Long || raw instanceof String, "INVALID_" + key);
+    int n;
+    try {
+      n = Integer.parseInt(raw.toString());
+    } catch (NumberFormatException e) {
+      throw new Problem(422, "INVALID_" + key);
+    }
     require(n > 0 && n <= 1_000_000_000, "INVALID_" + key);
     return n;
   }
 
+  long nonNegativeLong(String key) {
+    Object raw = data.get(key);
+    require(raw instanceof Integer || raw instanceof Long || raw instanceof String, "INVALID_" + key);
+    long n;
+    try {
+      n = Long.parseLong(raw.toString());
+    } catch (NumberFormatException e) {
+      throw new Problem(422, "INVALID_" + key);
+    }
+    require(n >= 0 && n <= 10_000_000_000L, "INVALID_" + key);
+    return n;
+  }
+
   BigDecimal amount(String key) {
-    String raw = String.valueOf(data.get(key));
+    Object value = data.get(key);
+    String raw;
+    if (value instanceof BigDecimal decimal) raw = decimal.toPlainString();
+    else if (value instanceof Integer || value instanceof Long) raw = value.toString();
+    else if (value instanceof Double d && Double.isFinite(d))
+      raw = BigDecimal.valueOf(d).stripTrailingZeros().toPlainString();
+    else raw = String.valueOf(value);
     require(
         raw.matches("[0-9]{1,12}([.][0-9]{1," + (key.equals("cost") ? 4 : 2) + "})?"),
         "INVALID_" + key);

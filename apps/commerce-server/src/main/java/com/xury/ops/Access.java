@@ -28,6 +28,8 @@ record Access(String role, boolean canApprove) {
       case "categories", "products", "skus" ->
           Set.of("operator", "inventory", "finance").contains(role);
       case "orders", "sales" -> role.equals("operator") || financial();
+      case "operating-costs" -> financial();
+      case "evaluations" -> false;
       case "refunds" -> inventory() || role.equals("operator") || financial();
       case "customers", "promotions" -> role.equals("operator");
       case "ads", "ad-days" -> role.equals("ads") || financial();
@@ -46,6 +48,8 @@ record Access(String role, boolean canApprove) {
           && (action.equals("create")
               || canApprove && (action.equals("approve") || action.equals("reject")));
     }
+    if (resource.equals("ad-days") && role.equals("ads"))
+      return action.equals("create") || action.equals("edit");
     if (inventory())
       return switch (resource) {
         case "imports" -> action.equals("create");

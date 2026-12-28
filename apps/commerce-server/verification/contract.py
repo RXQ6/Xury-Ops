@@ -23,7 +23,7 @@ def media(schema):
 schemas["Record"]=obj({"id":string,"version":{"type":"integer"}},"id")
 schemas["Page"]=obj({"items":{"type":"array","items":ref("Record")},
                      **{k:{"type":"integer"} for k in ("total","page","pageSize")}},"items page pageSize total")
-schemas["Error"]=obj({"code":string,"message":string,"requestId":string,"retryable":{"type":"boolean"}},"code message")
+schemas["Error"]=obj({"code":string,"message":string,"requestId":string,"retryable":{"type":"boolean"}},"code message requestId retryable")
 order_amount={"type":"string","pattern":"^[0-9]{1,17}([.][0-9]{1,2})?$"}
 schemas["Order"]=obj({"id":string,"status":string,"payableAmount":order_amount,"currency":string,
                       "items":{"type":"array","items":ref("Record")}},"id status payableAmount currency items")
@@ -55,12 +55,19 @@ schemas["StockAdvice"]=obj({"id":string,"skuId":string,
     "id skuId available units daily coverage timely uncertain late suggested risk")
 date={"type":"string","format":"date"}
 period=obj({"start":date,"endExclusive":date},"start endExclusive")
+decimal={"type":"string","pattern":"^-?[0-9]+([.][0-9]+)?$"}
+optional_decimal={**decimal,"type":["string","null"]}
+totals={"gmv":decimal,"revenue":decimal,"expense":decimal,"spend":decimal,
+        "profit":optional_decimal,"margin":optional_decimal,"cost":optional_decimal}
+fields=" ".join(totals)
+schemas["SalesTotals"]=obj({**totals,"reason":{"enum":["RESTRICTED","MISSING_COST","NONPOSITIVE_REVENUE"]}},fields)
+schemas["SalesDay"]={"allOf":[ref("SalesTotals"),obj({"date":date},"date")]}
 schemas["Sales"]=obj({"interval":period,"comparison":period,"asOf":date,"timezone":string,
     "currency":{"const":"CNY"},"dataAsOf":{"type":"string","format":"date-time"},
     "dataVersion":{"type":"string","pattern":"^[a-f0-9]{64}$"},"metricVersion":string,
     "integrity":{"enum":["COMPLETE","MISSING_COST","RESTRICTED"]},
     "operations":obj({"pending":{"type":"integer","minimum":0}},"pending"),
-    "daily":{"type":"array","items":{"type":"object"}},"current":{"type":"object"},"previous":{"type":"object"}},
+    "daily":{"type":"array","items":ref("SalesDay"),"minItems":14,"maxItems":28},"current":ref("SalesTotals"),"previous":ref("SalesTotals")},
     "interval comparison asOf timezone currency dataAsOf dataVersion metricVersion integrity operations daily current previous")
 schemas["RecoveryRequest"]={**obj({"version":qty,"reason":{"type":"string","minLength":1,"maxLength":512}},"version reason"),"additionalProperties":False}
 schemas["DeliveryFailure"]={**obj({"id":string,"orderId":string,"version":qty,"attempts":{"const":10},

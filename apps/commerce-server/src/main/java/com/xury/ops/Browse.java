@@ -32,6 +32,7 @@ class Browse {
           "promotions",
           "ads",
           "ad-days",
+          "operating-costs",
           "audit",
           "notices",
           "approvals",
@@ -95,7 +96,7 @@ class Browse {
       @RequestParam Map<String, String> params) {
     Access access = db.enter(shop, p);
     if (!RESOURCES.contains(resource)) throw missing();
-    String t = resource.replace('-', '_');
+    String t = resource.equals("operating-costs") ? "operating_cost" : resource.replace('-', '_');
     allow(access.reads(resource));
     boolean work = access.inventory() && t.equals("refunds");
     if (work)
@@ -114,9 +115,17 @@ class Browse {
               "(select unnest(array['admin','operator','finance','inventory','ads']) id)";
           case "customers" ->
               """
-              (select c.*,coalesce((select sum(payable_amount) from orders where customer_id=c.id and paid_at is not null),0)
-              -coalesce((select sum(rf.amount) from refunds rf join orders o on o.id=rf.order_id where o.customer_id=c.id),0) amount,
-              (select count(*) from orders where customer_id=c.id and paid_at is not null) orders from customers c)
+              (select c.*,coalesce(o.gross,0)-coalesce(rf.total_refund,0) amount,
+              coalesce(o.cnt,0) orders
+              from customers c
+              left join (
+                select customer_id,sum(payable_amount) gross,count(*) cnt
+                from orders where paid_at is not null group by customer_id
+              ) o on o.customer_id=c.id
+              left join (
+                select ord.customer_id,sum(r2.amount) total_refund
+                from refunds r2 join orders ord on ord.id=r2.order_id group by ord.customer_id
+              ) rf on rf.customer_id=c.id)
               """;
           default -> t;
         };
@@ -145,7 +154,7 @@ class Browse {
     }
     int page = Integer.parseInt(params.getOrDefault("page", "1"));
     int size = Integer.parseInt(params.getOrDefault("pageSize", "20"));
-    require(page > 0 && size > 0 && size <= 100, "BAD_PAGE");
+    require(page > 0 && page <= 100_000 && size > 0 && size <= 100, "BAD_PAGE");
     var args = new ArrayList<Object>();
     var sql = new StringBuilder(" from " + source + " r where true");
     for (var entry : params.entrySet()) {

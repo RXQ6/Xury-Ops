@@ -26,4 +26,8 @@ shop = {"id":"shop","name":"Tea","code":"tea","role":"ads","timezone":"Asia/Shan
 check("listAuthorizedShops", [shop], False, "200")
 check("listAuthorizedShops", [dict(shop,canApprove=False)], True, "200")
 check("listAuthorizedShops", [dict(shop,canApprove="false")], False, "200")
-print("PASS 14 contract examples")
+failure = dict(code="FORBIDDEN",message="FORBIDDEN",requestId="trace",retryable=False)
+check("listAuthorizedShops",failure,True,"default")
+for key in failure:
+    check("listAuthorizedShops",{k:v for k,v in failure.items() if k!=key},False,"default")
+print("PASS 19 contract examples")

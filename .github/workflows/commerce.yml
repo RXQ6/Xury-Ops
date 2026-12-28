@@ -38,9 +38,14 @@ jobs:
           export XURY_OWNER_PASSWORD=$(openssl rand -hex 24)
           export DB_ROOT_PASSWORD=$(openssl rand -hex 24)
           export XURY_DEMO_PASSWORD=$(openssl rand -hex 24)
-          trap 'docker compose down' EXIT
+          trap 'if [ "$?" -ne 0 ]; then docker compose logs --tail=80; fi; docker compose down' EXIT
           docker compose up --build -d
           curl --retry 30 --retry-all-errors --retry-delay 2 --max-time 5 -fsS http://127.0.0.1:8080/actuator/health
           docker compose exec -T -e XURY_DEMO_PASSWORD db psql -v ON_ERROR_STOP=1 -U postgres -d xury_commerce -f /opt/demo.sql
           python -B verification/routes.py
           docker compose exec -T db psql -X -v n=1000 -U postgres -d xury_commerce < verification/scale.sql
+      - name: Validate Prometheus alert rules
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/deploy:/rules:ro" \
+            prom/prometheus:v3.5.0 test rules /rules/alerts.test.yml

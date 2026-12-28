@@ -56,7 +56,11 @@ class Jobs {
           transactions.executeWithoutResult(
               tx -> {
                 db.scope(shop.str("tenant"), shop.id(), "scheduler");
-                db.scalar("select refresh_sales()");
+                Boolean dirty =
+                    db.jdbc()
+                        .queryForObject(
+                            "select exists(select 1 from sales_dirty)", Boolean.class);
+                if (Boolean.TRUE.equals(dirty)) db.scalar("select refresh_sales()");
               });
         } catch (DataAccessException e) {
           LoggerFactory.getLogger(SalesJob.class)

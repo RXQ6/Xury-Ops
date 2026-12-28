@@ -1,35 +1,63 @@
 package com.xury.ops;
 
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 @Transactional
 class PaymentEvents {
   private final Store db;
+  private final TransactionTemplate transactions;
 
-  PaymentEvents(Store db) {
+  PaymentEvents(Store db, TransactionTemplate transactions) {
     this.db = db;
+    this.transactions = transactions;
+  }
+
+  private void relayScope() {
+    db.scalar("select set_config('app.relay','true',true)");
   }
 
   @org.springframework.beans.factory.annotation.Autowired
   void monitor(io.micrometer.core.instrument.MeterRegistry registry) {
-    registry.gauge("xury.events.pending", this, e -> e.count(false));
-    registry.gauge("xury.events.exhausted", this, e -> e.count(true));
+    registry.gauge("xury.events.pending", this, e -> e.safeCount(false));
+    registry.gauge("xury.events.exhausted", this, e -> e.safeCount(true));
+  }
+
+  private double safeCount(boolean exhausted) {
+    try {
+      Long value =
+          transactions.execute(
+              tx -> {
+                relayScope();
+                return count(exhausted);
+              });
+      return value == null ? Double.NaN : value.doubleValue();
+    } catch (DataAccessException ex) {
+      LoggerFactory.getLogger(PaymentEvents.class)
+          .warn("Event gauge scrape failed (exhausted={})", exhausted, ex);
+      return Double.NaN;
+    }
   }
 
   private long count(boolean exhausted) {
-    return db.jdbc()
-        .queryForObject(
-            "select count(*) from payment_event where sent_at is null and (attempts=10 and"
-                + " ready_at<=now())=?",
-            Long.class,
-            exhausted);
+    String sql =
+        exhausted
+            ? "select count(*) from payment_event where sent_at is null and attempts=10 and"
+                + " ready_at<=now()"
+            : "select count(*) from payment_event where sent_at is null and attempts<10 and"
+                + " ready_at<=now()";
+    Long value = db.jdbc().queryForObject(sql, Long.class);
+    return value == null ? 0L : value;
   }
 
   record Claim(String id, int version) {}
 
   Claim claim() {
+    relayScope();
     var rows =
         db.all(
             """
@@ -75,6 +103,7 @@ class PaymentEvents {
   }
 
   boolean markSent(Claim claim) {
+    relayScope();
     return db.run(
             "update payment_event set sent_at=now() where id=? and lease_version=? and sent_at is"
                 + " null",
@@ -84,6 +113,7 @@ class PaymentEvents {
   }
 
   void consume(String id) {
+    relayScope();
     var e =
         db.one(
             "select tenant_id as tenant,shop_id,recipient,order_id from payment_event where id=?",

@@ -58,18 +58,41 @@ class Security {
             f ->
                 f.loginProcessingUrl("/api/v1/auth/login")
                     .successHandler((req, res, user) -> res.setStatus(204))
-                    .failureHandler((req, res, e) -> res.setStatus(401))
+                    .failureHandler((req, res, e) -> reject(res, 401, "INVALID_CREDENTIALS"))
                     .permitAll())
         .logout(
             l ->
                 l.logoutUrl("/api/v1/auth/logout")
                     .logoutSuccessHandler((q, s, a) -> s.setStatus(204)))
-        .exceptionHandling(e -> e.authenticationEntryPoint((q, s, x) -> s.setStatus(401)))
+        .exceptionHandling(
+            e ->
+                e.authenticationEntryPoint((q, s, x) -> reject(s, 401, "UNAUTHENTICATED"))
+                    .accessDeniedHandler(
+                        (q, s, x) ->
+                            reject(
+                                s,
+                                403,
+                                x instanceof org.springframework.security.web.csrf.CsrfException
+                                    ? "CSRF_INVALID"
+                                    : "FORBIDDEN")))
         .build();
   }
 
+  private static final tools.jackson.databind.ObjectMapper JSON =
+      new tools.jackson.databind.ObjectMapper();
+
+  static void reject(jakarta.servlet.http.HttpServletResponse response, int status, String code)
+      throws java.io.IOException {
+    response.setStatus(status);
+    response.setContentType("application/json;charset=UTF-8");
+    response.getOutputStream().write(JSON.writeValueAsBytes(Failures.payload(code, status == 429)));
+  }
+
   @GetMapping("/api/v1/auth/session")
-  Map<String, String> session(Principal user, CsrfToken csrf) {
-    return Map.of("user", user == null ? "" : user.getName(), "csrf", csrf.getToken());
+  org.springframework.http.ResponseEntity<Map<String, String>> session(
+      Principal user, CsrfToken csrf) {
+    return org.springframework.http.ResponseEntity.ok()
+        .header("Cache-Control", "no-store")
+        .body(Map.of("user", user == null ? "" : user.getName(), "csrf", csrf.getToken()));
   }
 }

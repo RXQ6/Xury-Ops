@@ -3316,6 +3316,8 @@ components:
       required:
       - code
       - message
+      - requestId
+      - retryable
     Order:
       type: object
       properties:
@@ -3626,6 +3628,59 @@ components:
       - late
       - suggested
       - risk
+    SalesTotals:
+      type: object
+      properties:
+        gmv:
+          type: string
+          pattern: ^-?[0-9]+([.][0-9]+)?$
+        revenue:
+          type: string
+          pattern: ^-?[0-9]+([.][0-9]+)?$
+        expense:
+          type: string
+          pattern: ^-?[0-9]+([.][0-9]+)?$
+        spend:
+          type: string
+          pattern: ^-?[0-9]+([.][0-9]+)?$
+        profit:
+          type:
+          - string
+          - 'null'
+          pattern: ^-?[0-9]+([.][0-9]+)?$
+        margin:
+          type:
+          - string
+          - 'null'
+          pattern: ^-?[0-9]+([.][0-9]+)?$
+        cost:
+          type:
+          - string
+          - 'null'
+          pattern: ^-?[0-9]+([.][0-9]+)?$
+        reason:
+          enum:
+          - RESTRICTED
+          - MISSING_COST
+          - NONPOSITIVE_REVENUE
+      required:
+      - gmv
+      - revenue
+      - expense
+      - spend
+      - profit
+      - margin
+      - cost
+    SalesDay:
+      allOf:
+      - $ref: '#/components/schemas/SalesTotals'
+      - type: object
+        properties:
+          date:
+            type: string
+            format: date
+        required:
+        - date
     Sales:
       type: object
       properties:
@@ -3684,11 +3739,13 @@ components:
         daily:
           type: array
           items:
-            type: object
+            $ref: '#/components/schemas/SalesDay'
+          minItems: 14
+          maxItems: 28
         current:
-          type: object
+          $ref: '#/components/schemas/SalesTotals'
         previous:
-          type: object
+          $ref: '#/components/schemas/SalesTotals'
       required:
       - interval
       - comparison

@@ -3,6 +3,15 @@
 -- Opt in ONLY on a disposable demo database with -v persist_http_fixture=1.
 -- Default rollback preserves business rows, but ANALYZE, WAL and allocated space persist.
 begin;
+\if :{?sku_count}
+select 1 / (:'sku_count'::int between 2 and 1000)::int valid_sku_count;
+\if :{?persist_http_fixture}
+\echo Multi-SKU fixtures require rollback mode
+select 1/0;
+\endif
+\else
+\set sku_count 1
+\endif
 set local statement_timeout='300s';
 set local lock_timeout='5s';
 select 1 / (:'n'::int in (1000,10000,100000,1000000))::int valid_size;
@@ -13,7 +22,19 @@ insert into warehouse(name) values ('Test') returning id as wh \gset
 insert into categories(name) values ('Test') returning id as cat \gset
 insert into products(category,name) values (:'cat','Test') returning id as prod \gset
 insert into skus(name,product_id,code,price,cost) values ('Test',:'prod','TEST',5,2) returning id as sku \gset
-insert into inventory(warehouse_id,sku_id,on_hand,reserved) values (:'wh',:'sku',:n/100+20,:n/100) returning id as stock \gset
+insert into inventory(warehouse_id,sku_id,on_hand,reserved) values (:'wh',:'sku',20,0) returning id as stock \gset
+insert into skus(name,product_id,code,price,cost)
+select 'Test',:'prod','TEST-'||g,5,2 from generate_series(1,:sku_count-1) g;
+insert into inventory(warehouse_id,sku_id,on_hand,reserved)
+select :'wh',id,20,0 from skus where product_id=:'prod' and id<>:'sku';
+create temp table fixture as
+select row_number() over(order by s.code)-1 slot,s.id sku,i.id stock,s.code
+from skus s join inventory i on i.sku_id=s.id where s.product_id=:'prod';
+analyze fixture;
+update inventory i set on_hand=20+x.qty,reserved=x.qty from (
+ select f.stock,count(*) qty from generate_series(100,:n,100) g
+ join fixture f on f.slot=((g+g/100)%:sku_count) group by f.stock
+) x where i.id=x.stock;
 insert into customers(id,name) select scoped_shop()||'-client-'||g,'Test' from generate_series(0,999) g;
 \timing on
 select format($batch$
@@ -21,17 +42,19 @@ insert into orders(id,customer_id,created_at,status,paid_at,expires_at,original_
 select scoped_shop()||'-order-'||lpad(g::text,8,'0'),scoped_shop()||'-client-'||(g%%1000),
   moment,case when pending then 'PENDING_PAYMENT' else 'PAID' end,
   case when not pending then moment end,moment+interval '30 minutes',5,5,0,0
-from (select g,g%%100=0 pending, now()-case when g%%100=0 then 0 else g%%90 end * interval '1 day' moment
+from (select g,g%%100=0 pending, now()-case when g%%100=0 then 0 else g%%90 end * interval '1 day'
+      -case when g%%100=0 or %s=1 then 0 else (g*71)%%86400 end * interval '1 second' moment
       from generate_series(%s,%s) g) x;
-$batch$,lo,least(lo+49999,:n)) from generate_series(1,:n,50000) lo \gexec
+$batch$,:sku_count,lo,least(lo+49999,:n)) from generate_series(1,:n,50000) lo \gexec
 -- Refresh parent statistics before child FK lookups. Prefer indexes for fixture loading
 -- only, then restore the planner defaults before any EXPLAIN or reconciliation.
 analyze orders;
 set local enable_seqscan=off;
 select format($batch$
 insert into order_item(order_id,sku_id,inventory_id,name,code,quantity,price,cost,amount)
-select scoped_shop()||'-order-'||lpad(g::text,8,'0'),%L,%L,'Test','TEST',1,5,2,5 from generate_series(%s,%s) g;
-$batch$,:'sku',:'stock',lo,least(lo+49999,:n)) from generate_series(1,:n,50000) lo \gexec
+select scoped_shop()||'-order-'||lpad(g::text,8,'0'),f.sku,f.stock,'Test',f.code,1,5,2,5 from generate_series(%s,%s) g
+join fixture f on f.slot=((g+g/100)%%%s);
+$batch$,lo,least(lo+49999,:n),:sku_count) from generate_series(1,:n,50000) lo \gexec
 set local enable_seqscan=default;
 analyze order_item;
 \if :{?persist_http_fixture}
@@ -55,8 +78,12 @@ set local role xury_app;
 -- Make incorrect sums fail the run instead of silently timing a wrong query.
 select 1 / (sum(revenue)=:n*0.99*5 and sum(cost)=:n*0.99*2)::int correct_profit from operating_facts;
 select 1 / (sum(payable_amount)=:n*0.99*5)::int correct_customer_total from orders where paid_at is not null;
-select 1 / (units=(select count(*) from generate_series(1,:n) g where g%90<=14 and g%100<>0)
-          and available=20)::int correct_inventory from inventory_risk where id=:'stock';
+with truth as (
+ select i.inventory_id,count(*) units from order_item i join orders o on o.id=i.order_id
+ where o.paid_at between now()-interval '14 days' and now() group by i.inventory_id
+)
+select 1 / (count(*)=:sku_count and bool_and(r.units=coalesce(t.units,0) and r.available=20))::int correct_inventory
+from inventory_risk r left join truth t on t.inventory_id=r.id;
 \echo old_pending
 explain (analyze,buffers,timing off) select count(*) filter(where status='PENDING_PAYMENT') from orders;
 \echo scoped_pending

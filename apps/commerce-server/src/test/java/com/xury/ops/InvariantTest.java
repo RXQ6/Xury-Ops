@@ -89,10 +89,38 @@ class InvariantTest {
   }
 
   @Example
+  void jsonNumbersAndTransientErrorsRespectContract() {
+    assertThat(new Input(Map.of("budget", 10_000_000.0)).amount("budget"))
+        .isEqualByComparingTo("10000000");
+    assertThatThrownBy(() -> new Input(Map.of("quantity", "abc")).positive("quantity"))
+        .isInstanceOfSatisfying(
+            Problem.class,
+            e -> assertThat(e.status).isEqualTo(422));
+    assertThatThrownBy(() -> new Input(Map.of("quantity", true)).positive("quantity"))
+        .isInstanceOfSatisfying(
+            Problem.class,
+            e -> assertThat(e.status).isEqualTo(422));
+    var advice = new Failures();
+    var res = advice.transientConflict(new org.springframework.dao.CannotAcquireLockException("busy"));
+    assertThat(res.getStatusCode().value()).isEqualTo(409);
+    assertThat(((Map<?, ?>) res.getBody()).get("retryable")).isEqualTo(true);
+    assertThat(advice.missingHeader().getStatusCode().value()).isEqualTo(400);
+    assertThat(advice.methodNotAllowed().getStatusCode().value()).isEqualTo(405);
+  }
+
+  @Example
   void architecture() {
     var classes =
         new com.tngtech.archunit.core.importer.ClassFileImporter()
-            .importClasses(Money.class, Trade.class, Catalog.class, Governance.class);
+            .importClasses(
+                Money.class,
+                Trade.class,
+                Catalog.class,
+                Governance.class,
+                Input.class,
+                Row.class,
+                Access.class,
+                Expiry.class);
     com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses()
         .should()
         .dependOnClassesThat()

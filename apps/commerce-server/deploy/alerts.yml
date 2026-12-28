@@ -1,0 +1,28 @@
+groups:
+  - name: commerce
+    interval: 30s
+    rules:
+      - alert: CommerceUnavailable
+        expr: up{job="xury"} == 0 or absent(up{job="xury"})
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: Check API readiness and management port 9091
+      - alert: CommerceDeliveryExhausted
+        expr: xury_events_exhausted{job="xury"} > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: Inspect failed payments and consumer deduplication before retry
+      - alert: CommercePoolSaturated
+        expr: hikaricp_connections_pending{job="xury"} > 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: Check PostgreSQL locks and slow queries
+      - alert: CommerceServerErrors
+        expr: sum(increase(http_server_requests_seconds_count{job="xury",status=~"5.."}[5m])) >= 5
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: Inspect server errors by request ID

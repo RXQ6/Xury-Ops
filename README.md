@@ -4,33 +4,56 @@
 
 Xury Ops 为多店铺电商运营团队提供交易、库存和经营分析服务。通过 `backend` 分支可以在本地开店、创建商品、导入库存、下单和模拟支付，再用同一笔交易核对库存与利润。
 
-[运行手册](apps/commerce-server/README.md) · [OpenAPI 3.1 契约](packages/contracts/commerce.openapi.yaml) · [验收报告](docs/backend/VERIFICATION.md) · [测试证据](docs/evidence/java-06)
+[运行手册](apps/commerce-server/README.md) · [OpenAPI 3.1 契约](packages/contracts/commerce.openapi.yaml) · [验收报告](docs/backend/VERIFICATION.md) · [测试证据](docs/evidence/java-08)
 
-**当前阶段为后端联调。** 支付、退款和广告预算操作均在系统内模拟。[前端静态演示](https://rxq6.github.io/Xury-Ops/) 使用浏览器模拟数据，独立维护在 [fronted 分支](https://github.com/RXQ6/Xury-Ops/tree/fronted)。本地 fronted 分支已增加独立的真实联调工作区，未接入 Agent 服务。
+**第一次使用，推荐按下面 5 步操作。** 本地联调会写入 PostgreSQL。支付、退款和广告预算均在系统内模拟，尚未接入 Agent 或外部支付渠道。
 
-## 真实页面与最新验收
+| 目标 | 操作 |
+|---|---|
+| 只想体验界面 | 打开[在线演示](https://rxq6.github.io/Xury-Ops/)，使用浏览器模拟数据 |
+| 只启动 API | 完成步骤 1–3，用[首单脚本](#smoke)验证 |
+| 连接真实前端 | 完成步骤 1–5，需要同时检出 `backend` 和 `fronted` |
+| Linux 或 macOS 开发 | [Bash 启动命令](apps/commerce-server/README.md#bash) |
+| 本机调试 Java 或增加中间件 | [IDE 调试](apps/commerce-server/README.md#ide) · [Docker 组件部署](apps/commerce-server/README.md#stack) |
 
-本地开发版需要 backend 和 fronted 两份工作区。启动下方 Java 服务并初始化演示账号后，在 fronted 的 `apps/web-admin` 执行 `npm ci`、`npm run dev:live`，浏览器访问 http://127.0.0.1:4293/ 。只有平台账号可开店，店长负责经营。接口默认指向本机 8080。操作会写入 PostgreSQL。
+## 1. 准备环境与代码
 
-[JAVA-07](docs/specs/JAVA-07.md) 已通过真实 Chromium 交易和委托审批测试。[JAVA-08](docs/specs/JAVA-08.md) 引入 V11、V12 数据库迁移。升级前备份并预留维护窗口。百万档 k6 混合读取 P95 为 18.65 ms，写入 P95 为 20.35 ms。测试负载、失败记录及适用范围见[验收报告](docs/backend/VERIFICATION.md)。
+以下使用 Windows PowerShell。首次运行需要联网下载 Maven 依赖、容器镜像和前端依赖。先启动 Docker Desktop 的 Linux 引擎。
 
-## 快速开始
+| 工具 | 检查方式 |
+|---|---|
+| Git | `git --version` |
+| JDK 21 | `java -version` 和 `javac -version`。项目自带 Maven Wrapper |
+| Docker Engine 和 Compose v2 | `docker info --format '{{.OSType}}'` 应显示 `linux`，再运行 `docker compose version` |
+| Node.js 24 和 npm（前端） | `node -v`、`npm.cmd -v` |
+| Python 3.12（可选验证） | `python --version` |
 
-准备 JDK 21、Docker Compose v2 和可运行 Linux 容器的 Docker 引擎。以下命令使用 PowerShell。项目自带 Maven Wrapper，运行接口验证脚本还需要 Python 3.12。
-
-### 1. 构建与测试
+在空的父目录中执行一次。前端分支名是 `fronted`。已有两份检出时直接进入下方目录。
 
 ```powershell
-git clone --branch backend --single-branch https://github.com/RXQ6/Xury-Ops.git
-Set-Location Xury-Ops/apps/commerce-server
-.\mvnw.cmd -B -ntp verify
+git clone --branch backend --single-branch https://github.com/RXQ6/Xury-Ops.git xury-ops-backend
+git clone --branch fronted --single-branch https://github.com/RXQ6/Xury-Ops.git xury-ops-fronted
 ```
 
-已有本地检出时，直接进入 `apps/commerce-server`。默认测试通过 Testcontainers 启动临时 PostgreSQL。看到 `BUILD SUCCESS` 后再启动 Compose，Dockerfile 会复制刚生成的 JAR。
+```text
+工作目录/
+├── xury-ops-backend/apps/commerce-server/    终端 A，所有后端命令
+└── xury-ops-fronted/apps/web-admin/          终端 B，所有前端命令
+```
 
-### 2. 启动 API、PostgreSQL 和 Redis
+## 2. 终端 A · 构建并启动 Docker 后端
 
-首次启动时为本地开发库生成随机口令。后续启动请沿用同一份 `.env` 和数据卷，勿将口令提交到版本库。
+[Dockerfile](apps/commerce-server/Dockerfile) 会复制本地 JAR。**先运行 Maven 构建，再执行 Docker 构建。** 默认测试通过 Testcontainers 启动临时 PostgreSQL，不需要在宿主机安装数据库、Redis 或 Maven。
+
+```powershell
+Set-Location .\xury-ops-backend\apps\commerce-server
+.\mvnw.cmd -v
+.\mvnw.cmd -B -ntp verify
+if ($LASTEXITCODE -ne 0) { throw '构建失败，请检查 Java 21、Docker 和 Maven 下载日志' }
+Get-Item .\target\commerce-server-0.1.0.jar
+```
+
+看到 `BUILD SUCCESS` 后，首次启动生成随机开发口令。已有 `.env` 时跳过生成。请与原数据卷配套保存，不要提交到 Git。各变量含义见[配置表](apps/commerce-server/README.md#env)。
 
 ```powershell
 if (-not (Test-Path -LiteralPath .env)) {
@@ -38,29 +61,113 @@ if (-not (Test-Path -LiteralPath .env)) {
     Add-Content -LiteralPath .env -Value "$key=$([guid]::NewGuid().ToString('N'))" -Encoding ascii
   }
 }
+$env:COMPOSE_PROJECT_NAME = 'xury-commerce'
+$env:XURY_PORT = '8080'
+docker compose config --quiet
+if ($LASTEXITCODE -ne 0) { throw '请检查 .env 和 compose.yaml' }
 docker compose up --build -d
-curl.exe --retry 30 --retry-all-errors --retry-delay 2 --max-time 5 -fsS http://127.0.0.1:8080/actuator/health
+if ($LASTEXITCODE -ne 0) { throw '请检查镜像下载、JAR 和端口占用' }
+docker compose ps
+curl.exe --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 -fsS "http://127.0.0.1:$env:XURY_PORT/actuator/health"
+if ($LASTEXITCODE -ne 0) { throw 'API 未就绪，请运行 docker compose logs --tail 100 api db' }
 ```
 
-默认健康检查应返回 `"status":"UP"`。若启动失败，运行 `docker compose logs api db` 查看日志。API 默认地址为 `http://127.0.0.1:8080/api/v1`。
-
-### 3. 跑通第一笔交易
-
-**仅在隔离的演示库执行。** 以下命令会创建演示账户、店铺、订单和广告数据。完整路由测试还会模拟支付通知投递失败，请保持默认配置，关闭 RocketMQ 转发。
+默认启动 `db`、`cache`、`api` 三个服务。首次启动会执行 Flyway 迁移，等到健康响应含 `"status":"UP"` 再继续。以下两条命令分别检查最新迁移和 Redis，当前预期为版本 12 成功及 `PONG`。
 
 ```powershell
-python -m venv .work/venv
-$python = '.\.work\venv\Scripts\python.exe'
-& $python -m pip install -r verification/requirements.txt
-$env:XURY_DEMO_PASSWORD = ((Get-Content .env | Where-Object { $_ -like 'XURY_DEMO_PASSWORD=*' }) -split '=',2)[1]
-$env:COMPOSE_PROJECT_NAME = 'xury-commerce'
-docker compose exec -T -e XURY_DEMO_PASSWORD db psql -v ON_ERROR_STOP=1 -U postgres -d xury_commerce -f /opt/demo.sql
-& $python -B verification/routes.py
+docker compose exec -T db psql -U postgres -d xury_commerce -c "SELECT version,success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1;"
+docker compose exec -T cache redis-cli ping
 ```
 
-成功时末行显示 `PASS 86 routes and response shapes`。[首单脚本](apps/commerce-server/verification/smoke.py)会导入 20 件库存，购买 4 件并模拟付款，断言可售库存为 16 件、贡献利润为 12.40 元。[路由测试](apps/commerce-server/verification/routes.py)随后继续验证退款、验收、审批和事件恢复。
+## 3. 终端 A · 初始化演示账号
 
-使用完毕后运行 `docker compose stop`，保留数据库卷。可选的 RocketMQ、Nginx、Prometheus 和 Grafana 配置见[组件与开关](apps/commerce-server/README.md#组件与开关)。
+**仅在自己的开发库执行。** [demo.sql](apps/commerce-server/deploy/demo.sql) 创建 `demo` 租户和四个账号。首次执行后还没有店铺。再次执行会保留已有账号的密码。
+
+```powershell
+$env:XURY_DEMO_PASSWORD = ((Get-Content .env | Where-Object { $_ -like 'XURY_DEMO_PASSWORD=*' }) -split '=',2)[1]
+if (-not $env:XURY_DEMO_PASSWORD) { throw '.env 缺少 XURY_DEMO_PASSWORD' }
+docker compose exec -T -e XURY_DEMO_PASSWORD db psql -v ON_ERROR_STOP=1 -U postgres -d xury_commerce -f /opt/demo.sql
+if ($LASTEXITCODE -ne 0) { throw '账号初始化失败，请检查迁移和数据库日志' }
+```
+
+看到 `COMMIT` 后，在本机编辑器中打开 `apps/commerce-server/.env`。**四个账号的初始登录密码都是 `XURY_DEMO_PASSWORD=` 后面的值。**
+
+| 登录名 | 用法 |
+|---|---|
+| `platform` | 开店，指定首任店长 |
+| `admin` | 开店时选为首任店长，随后登录管理该店 |
+| `reviewer`、`operator` | 先由店长在成员管理中加入店铺并分配岗位，账号名本身不授予权限 |
+
+<a id="smoke"></a>
+如果只需要验证 API，可在终端 A 运行 `python -B verification/smoke.py`。仅需 Python 标准库。脚本每次新建一间测试店，完成登录、导入、下单、支付并核对库存与利润。成功输出以 `PASS session, shop` 开头。需要完整接口验证时见[回归手册](apps/commerce-server/README.md#checks)。
+
+## 4. 终端 B · 启动真实前端
+
+在第 1 步的父目录打开另一个 PowerShell 窗口。目标地址只填协议、主机和端口。如果终端 A 修改了 `XURY_PORT`，这里同步修改。
+
+```powershell
+Set-Location .\xury-ops-fronted\apps\web-admin
+npm.cmd ci
+if ($LASTEXITCODE -ne 0) { throw '前端依赖安装失败' }
+$env:XURY_API_TARGET = 'http://127.0.0.1:8080'
+npm.cmd run dev:live
+```
+
+打开 **[http://127.0.0.1:4293/](http://127.0.0.1:4293/)**，保持终端 B 运行。真实模式显示账号和密码输入框。`npm run dev` 使用 MSW 静态演示。
+
+```text
+浏览器 127.0.0.1:4293 → Vite /api/ → Java 127.0.0.1:8080 → PostgreSQL 和 Redis
+```
+
+在浏览器开发者工具的 Network 中查看 `/api/v1/auth/session`。登录前 `user` 为空，登录后应为当前账号。请求显示 4293 端口是正常的，Vite 在服务端转发。修改代理变量后需重启 Vite。
+
+## 5. 从空店到第一笔交易
+
+选一间没有其他交易、广告或费用的新店，方便核对结果。
+
+1. 用 `platform` 登录，点击「开设店铺」。名称填「茶样店」，编码填未用过的 `tea-01`，首任店长选 `admin`，提交后退出。
+2. 用 `admin` 登录，选择刚创建的店铺。在「商品分类」新建「茶叶」，在「商品管理」新建「白茶」并关联分类。
+3. 在「SKU 规格」新增「茶包」，关联白茶，编码 `TEA`，售价 `4.35`，成本 `1.25`。成本为空时系统不会推算利润。
+4. 在「客户管理」新增一名客户。在「库存导入」选择茶包，填 `20`。导入值为目标现货总数，重复导入不会再增加 20 件。
+5. 在「订单管理」选择客户和茶包，数量 `4`，不使用促销。提交后点击「模拟支付」并确认。
+6. 刷新页面，核对订单为「已支付」、可售库存 **16 件**，经营概览的贡献利润为 **¥12.40**，即 `(4.35 − 1.25) × 4`。
+
+体验补货审批时，可以把 `reviewer` 加入同店并分配店长岗位。由 `admin` 提交补货申请，再切换到 `reviewer` 审批和执行。提案人不能自审。
+
+## 日常启停与排错
+
+终端 B 按 `Ctrl+C` 停止 Vite。下表命令在终端 A 执行，适用于默认三项服务。启用额外组件后请沿用[同一组 Compose 文件](apps/commerce-server/README.md#stack)。
+
+| 操作 | 命令 |
+|---|---|
+| 停止并保留数据库 | `docker compose stop` |
+| 再次启动 | `docker compose up -d`，等待 API 就绪，再到终端 B 运行 `npm.cmd run dev:live` |
+| 修改 Java 或迁移文件后更新 | `.\mvnw.cmd -B -ntp verify` 成功后运行 `docker compose up -d --build api` |
+| 查看启动日志 | `docker compose logs --tail 100 api db cache` |
+| 跟踪业务请求 | `docker compose logs -f api` |
+
+同一数据库无需重新生成密码或初始化账号。新终端若使用自定义端口或项目名，请恢复对应环境变量。**`docker compose down -v` 会删除数据库卷。**
+
+| 症状 | 排查方法 |
+|---|---|
+| 找不到 JAR 或 Maven 使用错误 JDK | 确认当前目录有 `pom.xml` 和 `compose.yaml`，用 `.\mvnw.cmd -v` 确认 Java 21，重新构建 |
+| 8080 被占用 | 终端 A 执行 `$env:XURY_PORT='18080'` 后重新 `docker compose up -d`，终端 B 更新代理目标并重启 |
+| 显示「选择演示身份」 | 重新使用 `dev:live`，访问 4293 |
+| 无法连接、502 | 先检查 API 健康，再检查代理目标。启用监控后健康端点移到内部 9091 |
+| 登录 401 或没有店铺 | 核对 `demo.sql`、首次初始化密码、开店与成员授权 |
+| 403、409、429 | 分别检查 CSRF 和店铺权限、记录版本和幂等键、登录限流 |
+| 修改 `.env` 后数据库认证失败 | 旧卷保留原角色密码。恢复配套配置或在数据库中按计划轮换密码 |
+
+## 技术栈与部署入口
+
+| 组件 | 启动方式与用途 |
+|---|---|
+| Java 21、Spring Boot 4.0.10、Spring Security、JDBC Session | 默认 API 容器中运行，[本机 Java 调试](apps/commerce-server/README.md#ide) |
+| PostgreSQL 18.7、Flyway、Spring JDBC、MyBatis、Quartz | 数据库独立容器，其余随 Java 启动。[角色、迁移和调度](apps/commerce-server/README.md#db) |
+| Redis 7 | 默认启用登录限流，会话由 PostgreSQL 保存 |
+| RocketMQ 5.3.2 | 可选。[启动 Broker、创建主题与消费组](apps/commerce-server/README.md#events) |
+| Nginx 1.28 | 可选。[反向代理和静态部署](apps/commerce-server/README.md#proxy) |
+| Prometheus 3.5、Grafana 12.3.3 | 可选。[采集指标和查看仪表盘](apps/commerce-server/README.md#monitor) |
 
 ## 业务规则与代码入口
 
@@ -83,21 +190,11 @@ docker compose exec -T -e XURY_DEMO_PASSWORD db psql -v ON_ERROR_STOP=1 -U postg
 
 演示账号 `platform` 负责开店，`admin` 可担任首任店长。`reviewer` 和 `operator` 需要先分配店铺角色。具体字段、参数和响应以[后端契约](packages/contracts/commerce.openapi.yaml)为准。
 
-## 验证结果与限制
+## 验收与部署边界
 
-[JAVA-06](docs/specs/JAVA-06.md) 已在本地完成 PostgreSQL 持久化销售日报。每分钟按店刷新，有待处理变更时回到实时流水。新增验证见[验收报告](docs/backend/VERIFICATION.md)。
+[验收报告](docs/backend/VERIFICATION.md)记录了 V12 的 35 项 Java 测试、86 条 HTTP 成功路径、两个真实浏览器场景和百万订单混合压测。结果适用于报告中的数据分布和请求组合。
 
-下表保留 JAVA-05 的本地测试结果。可在 [GitHub Actions](https://github.com/RXQ6/Xury-Ops/actions/runs/49706135720) 查看对应代码提交的远程验证。
-
-| 检查 | 结果 |
-|---|---|
-| [构建与数据库](docs/evidence/java-05/verify.txt) | 33 项测试通过，0 失败、0 跳过。空库执行 9 次迁移 |
-| [HTTP 契约](docs/evidence/java-05/routesFinal.txt) | 86 条成功路径及已声明结构通过，部分接口仍使用通用 Record |
-| [形式化检查](docs/evidence/java-05/proof05.txt) | 在给定模型前提下验证 24 项性质，另找到 4 个错误设计的反例 |
-| [小型演示库混合压测](docs/evidence/java-05/mixedFinal.txt) | 20 个虚拟用户，30 秒共 6,617 个请求，零失败。读 P95 22.96 ms，写 P95 14.55 ms |
-| [百万订单 SQL 实验](docs/evidence/java-05/million05.txt) | 待支付计数单次耗时从 401.164 ms 降至 27.664 ms，近 14 天销售查询仍需约 2.12 秒 |
-
-百万档实验使用 100 万笔订单和 100 万条明细，测量数据库查询。上表的 HTTP 压测使用小型演示库。JAVA-06 在新一轮百万档实验中，原始流水查询耗时 5,206.906 ms，检查待处理变更耗时 134.033 ms，日报查询耗时 0.274 ms。[完整 SQL 记录](docs/evidence/java-06/scale06.txt)包含重建开销。持续写入下的命中率、多实例恢复和生产部署仍待验证。
+默认配置面向本机开发和隔离验收。生产环境需另行配置域名、TLS、密钥管理、监控告警和备份恢复。V11、V12 回填期间会阻塞订单与明细写入，升级已有数据库前请先备份并安排维护窗口。
 
 ## 继续开发
 

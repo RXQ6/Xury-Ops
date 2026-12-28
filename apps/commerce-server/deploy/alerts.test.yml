@@ -1,0 +1,41 @@
+rule_files: [alerts.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'up{job="xury"}'
+        values: '1 0x6'
+      - series: 'xury_events_exhausted{job="xury"}'
+        values: '1x12'
+      - series: 'hikaricp_connections_pending{job="xury"}'
+        values: '0 2x6'
+      - series: 'http_server_requests_seconds_count{job="xury",status="500"}'
+        values: '0 1 2 3 4 5 6 7 8 9 10'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: CommerceUnavailable
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: CommerceUnavailable
+        exp_alerts:
+          - exp_labels: {job: xury, severity: critical}
+            exp_annotations:
+              summary: Check API readiness and management port 9091
+      - eval_time: 5m
+        alertname: CommerceDeliveryExhausted
+        exp_alerts:
+          - exp_labels: {job: xury, severity: warning}
+            exp_annotations:
+              summary: Inspect failed payments and consumer deduplication before retry
+      - eval_time: 3m
+        alertname: CommercePoolSaturated
+        exp_alerts:
+          - exp_labels: {job: xury, severity: warning}
+            exp_annotations:
+              summary: Check PostgreSQL locks and slow queries
+      - eval_time: 5m
+        alertname: CommerceServerErrors
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: Inspect server errors by request ID

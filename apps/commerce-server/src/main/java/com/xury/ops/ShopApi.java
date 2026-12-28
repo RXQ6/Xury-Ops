@@ -94,50 +94,50 @@ class ShopApi {
 
   private Row write(
       Principal p, String shop, String resource, String id, String action, String key, Input in) {
-    if (resource.equals("members")) db.scalar("select id from shop where id=? for update", shop);
     Access access = db.enter(shop, p);
     String actor = p.getName();
     access.authorize(db, resource, id, action, in);
+    if (resource.equals("members")) db.scalar("select id from shop where id=? for update", shop);
     String verb =
         resource + "/" + (id == null ? "create" : id + "/" + (action == null ? "edit" : action));
-    var row =
-        db.once(
-            "shop:" + shop,
-            actor,
-            verb,
-            key,
-            in,
-            () -> {
-              var trade = new Trade(db);
-              if (resource.equals("orders") && id == null) return trade.place(in);
-              var governance = new Governance(db, actor);
-              if (resource.equals("approvals") && id == null) return governance.propose(in);
-              if (action != null) {
-                if (resource.equals("delivery-failures") && action.equals("retry"))
-                  return events.recover(id, in);
-                if (resource.equals("orders")) return trade.action(id, action, in);
-                if (resource.equals("refunds") && action.equals("receive"))
-                  return trade.receive(id, in);
-                return governance.act(resource, id, action, in);
-              }
-              if (resource.equals("members")) return directory.member(shop, id, in);
-              if (id == null && resource.equals("imports")) return new Catalog(db).upload(in);
-              if (resource.equals("purchase-tasks") && id != null)
-                return governance.schedule(id, in);
-              Row saved = new Catalog(db).save(resource, id, in, access.role());
-              if (resource.equals("customers")) Browse.mask(access, saved);
-              return saved;
-            });
-    if (access.inventory() && resource.equals("refunds")) {
-      var location =
-          db.one(
-              "select l.sku_id,i.warehouse_id from order_item l join inventory i on"
-                  + " i.id=l.inventory_id where l.id=?",
-              row.str("itemId"));
-      row.keySet()
-          .retainAll(Set.of("id", "version", "status", "quantity", "saleable", "receivedAt"));
-      row.putAll(location);
-    }
-    return Browse.mask(access, row);
+    return db.once(
+        "shop:" + shop,
+        actor,
+        verb,
+        key,
+        in,
+        () -> {
+          var trade = new Trade(db);
+          Row saved;
+          if (resource.equals("orders") && id == null) saved = trade.place(in);
+          else {
+            var governance = new Governance(db, actor);
+            if (resource.equals("approvals") && id == null) saved = governance.propose(in);
+            else if (action != null) {
+              if (resource.equals("delivery-failures") && action.equals("retry"))
+                saved = events.recover(id, in);
+              else if (resource.equals("orders")) saved = trade.action(id, action, in);
+              else if (resource.equals("refunds") && action.equals("receive"))
+                saved = trade.receive(id, in);
+              else saved = governance.act(resource, id, action, in);
+            } else if (resource.equals("members")) saved = directory.member(shop, id, in);
+            else if (id == null && resource.equals("imports")) saved = new Catalog(db).upload(in);
+            else if (resource.equals("purchase-tasks") && id != null)
+              saved = governance.schedule(id, in);
+            else saved = new Catalog(db).save(resource, id, in, access.role());
+          }
+          if (access.inventory() && resource.equals("refunds")) {
+            var location =
+                db.one(
+                    "select l.sku_id,i.warehouse_id from order_item l join inventory i on"
+                        + " i.id=l.inventory_id where l.id=?",
+                    saved.str("itemId"));
+            saved
+                .keySet()
+                .retainAll(Set.of("id", "version", "status", "quantity", "saleable", "receivedAt"));
+            saved.putAll(location);
+          }
+          return Browse.mask(access, saved);
+        });
   }
 }

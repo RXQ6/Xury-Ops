@@ -14,18 +14,23 @@ record Expiry(Store db, TransactionTemplate transactions) {
         transactions.executeWithoutResult(
             tx -> {
               db.scope(shop.str("tenant"), shop.id(), "scheduler");
-              for (var order :
-                  db.all(
-                      """
-                      select * from orders where status='PENDING_PAYMENT' and expires_at<=now()
-                      order by expires_at,id limit 50 for update skip locked
-                      """)) {
-                new Trade(db).settle(order, "CLOSED");
-                db.run(
-                    "insert into audit(actor,action,target_id,request_key)"
-                        + " values('scheduler','close',?,?)",
-                    order.id(),
-                    order.id());
+              for (int batch = 0; batch < 4; batch++) {
+                var expired =
+                    db.all(
+                        """
+                        select * from orders where status='PENDING_PAYMENT' and expires_at<=now()
+                        order by expires_at,id limit 50 for update skip locked
+                        """);
+                if (expired.isEmpty()) break;
+                for (var order : expired) {
+                  new Trade(db).settle(order, "CLOSED");
+                  db.run(
+                      "insert into audit(actor,action,target_id,request_key)"
+                          + " values('scheduler','close',?,?)",
+                      order.id(),
+                      order.id());
+                }
+                if (expired.size() < 50) break;
               }
             });
       } catch (DataAccessException e) {

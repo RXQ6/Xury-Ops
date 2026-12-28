@@ -1041,6 +1041,31 @@ class CommerceITTest {
   }
 
   @Test
+  void securityFailuresUseContract() throws Exception {
+    var anon = HttpClient.newHttpClient();
+    for (String method : List.of("GET", "POST")) {
+      var response =
+          anon.send(
+              HttpRequest.newBuilder(URI.create(root + "/api/v1/shops"))
+                  .method(method, HttpRequest.BodyPublishers.noBody())
+                  .build(),
+              HttpResponse.BodyHandlers.ofString());
+      boolean get = method.equals("GET");
+      assertThat(response.statusCode()).isEqualTo(get ? 401 : 403);
+      var body = json.readTree(response.body());
+      assertThat(body.path("code").asString()).isEqualTo(get ? "UNAUTHENTICATED" : "CSRF_INVALID");
+      assertThat(body.path("requestId").asString())
+          .isEqualTo(response.headers().firstValue("X-Request-Id").orElseThrow());
+      assertThat(body.path("retryable").asBoolean()).isFalse();
+    }
+    var client = new Browser("stranger");
+    client.send("POST", "/auth/logout", "", "", 204);
+    client.csrf = client.get("/auth/session").path("csrf").asString();
+    var denied = client.send("POST", "/auth/login", "username=stranger&password=wrong", "", 401);
+    assertThat(denied.path("code").asString()).isEqualTo("INVALID_CREDENTIALS");
+  }
+
+  @Test
   void sessionAndScope() throws Exception {
     var client = HttpClient.newHttpClient();
     for (String path : List.of("/actuator/health", "/api/v1/auth/session", "/api/v1/shops")) {

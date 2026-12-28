@@ -2,7 +2,15 @@ name: xury-commerce
 services:
   db:
     image: postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
-    command: [postgres, -c, shared_preload_libraries=pg_stat_statements]
+    restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - statement_timeout=30000
+      - -c
+      - idle_in_transaction_session_timeout=60000
     environment:
       POSTGRES_DB: xury_commerce
       POSTGRES_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD}
@@ -19,16 +27,30 @@ services:
       retries: 30
   cache:
     image: redis:7-alpine@sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2
-    command: ["redis-server","--maxmemory","64mb","--maxmemory-policy","noeviction"]
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 2s
+      retries: 10
   api:
     build: .
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "127.0.0.1:${XURY_PORT:-8080}:8080"
     depends_on:
       db:
         condition: service_healthy
       cache:
-        condition: service_started
+        condition: service_healthy
     environment:
       XURY_BIND: 0.0.0.0
       XURY_USER: xury_app
@@ -39,5 +61,13 @@ services:
       XURY_REDIS: "true"
       SPRING_DATA_REDIS_HOST: cache
       XURY_BROKER: ${XURY_BROKER:-}
+      XURY_FORWARD_HEADERS: ${XURY_FORWARD_HEADERS:-none}
+      XURY_COOKIE_SECURE: ${XURY_COOKIE_SECURE:-false}
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
+      interval: 10s
+      timeout: 3s
+      start_period: 25s
+      retries: 6
 volumes:
   commerce-data:

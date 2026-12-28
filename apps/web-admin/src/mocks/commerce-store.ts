@@ -36,6 +36,11 @@ function initialData(): Data {
     }
     add('members',shop,'M-01'+suffix,{ name:'林晓', contact:'lin@example.test', role:'admin', status:'已启用' });
     add('members',shop,'M-02'+suffix,{ name:'陈晨', contact:'chen@example.test', role:'operator', status:'已启用' });
+    if (shop === 'flagship') {
+      add('members',shop,'M-03',{ name:'周悦', contact:'zhou@example.test', role:'inventory', status:'已启用' });
+      add('members',shop,'M-04',{ name:'沈妍', contact:'shen@example.test', role:'finance', status:'已启用' });
+      add('members',shop,'M-05',{ name:'陆川', contact:'lu@example.test', role:'ads', status:'已启用' });
+    }
     [['admin','店铺管理员','管理权限、审批和治理'],['operator','运营人员','商品、订单和只读调查'],['inventory','库存人员','库存、流水和补货调查'],['finance','财务人员','销售指标、订单和退款'],['ads','广告运营','投放详情与预算提案']].forEach(([id,name,description]) => add('roles',shop,id,{ name, description, status:'系统角色' }));
     add('evaluations',shop,'EV-01'+suffix,{ name:'利润证据一致性', status:'已通过', description:'两期净收入与报告引用一致', createdAt:'2026-12-05' });
     add('inspections',shop,'INSP-01'+suffix,{ name:'库存风险巡检', status:'已启用', threshold:7, description:'检查当前店铺 SKU 的覆盖天数' });

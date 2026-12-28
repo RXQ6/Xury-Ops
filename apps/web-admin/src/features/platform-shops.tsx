@@ -28,6 +28,34 @@ export function PlatformShops({creating, authorizedShops}:{creating?:boolean;aut
       {!creating&&<Button asChild variant="primary"><Link to={'/platform/shops/new'+(tenant?'?tenantId='+tenant.id:'')}><Plus size={15} aria-hidden/>新增店铺</Link></Button>}
     </PageHeading>
     {success&&<p role="status" className="mb-4 text-sm text-positive">「{success}」已创建并分配首任管理员。</p>}
+    {!creating && (
+      <div className="crystal-summary-strip mb-5">
+        <div className="crystal-summary-card gap-1.5 px-4 py-3.5">
+          <span className="crystal-summary-label">
+            <i className="crystal-summary-dot" aria-hidden />
+            顾言 · 平台管理员专席
+          </span>
+          <strong className="crystal-summary-value">{tenants.data.length} 个商业租户</strong>
+          <span className="crystal-summary-note">跨租户门店开通与首任管理员委派</span>
+        </div>
+        <div className="crystal-summary-card gap-1.5 px-4 py-3.5" data-tone="positive">
+          <span className="crystal-summary-label">
+            <i className="crystal-summary-dot" aria-hidden />
+            当前选中租户
+          </span>
+          <strong className="crystal-summary-value">{tenant ? tenant.name : '待选择租户'}</strong>
+          <span className="crystal-summary-note">统一结算基准 Asia/Shanghai · CNY</span>
+        </div>
+        <div className="crystal-summary-card gap-1.5 px-4 py-3.5" data-tone="warning">
+          <span className="crystal-summary-label">
+            <i className="crystal-summary-dot" aria-hidden />
+            权责分离边界
+          </span>
+          <strong className="crystal-summary-value">单店账本隔离</strong>
+          <span className="crystal-summary-note">平台级仅管控组织与店铺生命周期，不接触单店交易隐私</span>
+        </div>
+      </div>
+    )}
     <div className="mb-4 grid max-w-sm gap-1.5 text-sm font-medium">所属租户
       <Picker label="所属租户" value={tenant?.id??''} onChange={value=>setParams(value?{tenantId:value}:{})}
         options={[{value:'',label:'请选择租户'},...tenants.data.map(item=>({value:item.id,label:item.name}))]}/>

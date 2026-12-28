@@ -1,16 +1,14 @@
-import { useEffect, useRef } from 'react';
-import { init, use } from 'echarts/core';
+import { useEffect } from 'react';
+import { use } from 'echarts/core';
 import { LineChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import type { SalesDay, SalesMetric } from '../api/client';
+import { esc } from '../lib/html';
+import { useChart } from './chart-utils';
 import { dayValue } from './sales-values';
 
 use([LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
-
-function esc(value: string) {
-  return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
-}
 
 export default function SalesTrend({
   current,
@@ -25,22 +23,7 @@ export default function SalesTrend({
   dark: boolean;
   onDay: (date: string) => void;
 }) {
-  const instance = useRef<ReturnType<typeof init> | null>(null);
-  const container = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const node = container.current;
-    if (!node) return;
-    const chart = init(node);
-    instance.current = chart;
-    const resize = new ResizeObserver(() => chart.resize());
-    resize.observe(node);
-    return () => {
-      resize.disconnect();
-      chart.dispose();
-      instance.current = null;
-    };
-  }, []);
+  const { ref: container, inst: instance } = useChart();
 
   useEffect(() => {
     const node = container.current;

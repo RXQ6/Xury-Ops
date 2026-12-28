@@ -256,7 +256,7 @@ tr:has(td .ui-box input:checked) {background:color-mix(in srgb,var(--accent) 58%
 .ui-dates button[aria-current=date] {box-shadow:inset 0 0 0 1px var(--focus-line);color:var(--emphasis)}
 .ui-dates button[aria-pressed=true] {background:var(--emphasis);color:var(--card)}
 .ui-dates button:focus-visible {outline-offset:0}
-.quick-trigger,.resource-states button,.module-tabs a {transition:background-color .12s,border-color .12s,color .12s}
+.resource-states button,.module-tabs a {transition:background-color .12s,border-color .12s,color .12s}
 .quick-dialog input:focus {outline:none}
 .quick-dialog:has(input:focus-visible) {outline:1px solid var(--focus-line);outline-offset:0}
 .ui-filter .ui-button[type=submit] {min-height:35px}

@@ -6,24 +6,53 @@ import { XuryBot } from '../design/xury-bot';
 import { lazy, Suspense, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getJson, type SalesOverview, type Shop } from '../api/client';
+import { roleNames, type DemoRole, type Session } from '../api/commerce';
 import { Button } from '../design/ui/button';
 import { dayValue } from './sales-values';
 import { amount, MetricStrip } from './metric-strip';
 import { Breakdown } from './breakdown';
+import { RoleOverview } from './role-overviews';
 import { Signals } from './signals';
 import './overview.css';
 
 const SalesTrend = lazy(() => import('./sales-trend'));
 
-export function Overview({
+export function Overview(props: {
+  shop: Shop;
+  dark: boolean;
+  mode?: 'overview' | 'sales' | 'profit';
+  profile?: Session;
+  role?: DemoRole;
+  onInvestigate?: (prompt: string) => void;
+}) {
+  const { mode = 'overview', profile, role = 'admin' } = props;
+  if (mode === 'overview' && profile && role !== 'admin' && role !== 'platform') {
+    return (
+      <RoleOverview
+        shop={props.shop}
+        profile={profile}
+        role={role}
+        dark={props.dark}
+        onInvestigate={props.onInvestigate}
+      />
+    );
+  }
+  return <AdminOverview {...props} />;
+}
+
+function AdminOverview({
   shop,
   dark,
   mode = 'overview',
+  profile,
+  role = 'admin',
   onInvestigate,
 }: {
   shop: Shop;
   dark: boolean;
   mode?: 'overview' | 'sales' | 'profit';
+  profile?: Session;
+  role?: DemoRole;
   onInvestigate?: (prompt: string) => void;
 }) {
   const initialMetric = mode === 'sales' ? 'revenue' : 'profit';
@@ -47,7 +76,7 @@ export function Overview({
     [setParams],
   );
   const query = useQuery({
-    queryKey: ['sales', shop.id, range, unavailable],
+    queryKey: ['sales', shop.id, range, unavailable, role],
     queryFn: ({ signal }) =>
       getJson<SalesOverview>(
         '/api/v1' + scope + '/metrics/sales?window=' + range + (unavailable ? '&scenario=unavailable' : ''),
@@ -140,6 +169,24 @@ export function Overview({
 
   return (
     <div className="overview">
+      {mode === 'overview' && profile && (
+        <div className="crystal-inset flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex size-6 items-center justify-center rounded-full bg-emphasis/12 font-bold text-emphasis">
+              {profile.name.slice(0, 1)}
+            </span>
+            <strong className="text-[13px] font-semibold text-foreground">
+              {profile.name} · {roleNames[role]}专席
+            </strong>
+            <span className="crystal-tag" data-tone="indigo">
+              全店经营与治理总控
+            </span>
+          </div>
+          <span className="text-muted-foreground">
+            汇总全店 5 大经营核心指标、利润拆解、审批待办与 AI 治理运行审计
+          </span>
+        </div>
+      )}
       <header className="overview-head">
         <div>
           <h1>{title}</h1>

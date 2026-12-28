@@ -75,7 +75,7 @@ export function Signals({
 
       <div className="insight-banner">
         <div className="insight-banner-head">
-          <XuryBot size={20} />
+          <XuryBot size={20} interactive />
           <span>{headline}</span>
         </div>
         {onInvestigate ? (

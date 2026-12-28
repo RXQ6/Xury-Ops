@@ -45,6 +45,45 @@ function SessionRouter() {
   );
 }
 
+const roleBriefs: Record<Session['role'], { persona: string; scope: string; focus: string; badge: string }> = {
+  platform: {
+    persona: '顾言 · 平台架构与租户治理',
+    scope: '跨租户管控（青禾零售 / 生活馆零售）· 隔离单店账本',
+    focus: '专属「平台店铺管理」控制台：开通新门店、校验编码幂等并委派首任店长',
+    badge: '平台级特权',
+  },
+  admin: {
+    persona: '林晓 · 全店经营与治理负责人',
+    scope: '授权全部 3 家店铺 · 全模块读写与审批',
+    focus: '专属「全盘经营总览」：5 大经营指标、利润拆解、成员权限与 AI 运行治理审计',
+    badge: '全量读写',
+  },
+  operator: {
+    persona: '陈晨 · 店铺交易与活动运营',
+    scope: '授权全部 3 家店铺 · 商品/订单/促销可写',
+    focus: '专属「交易与活动运营台」：GMV 成交脉冲、待处理订单履约、在售商品与满减活动转化',
+    badge: '一线业务执行',
+  },
+  inventory: {
+    persona: '周悦 · 仓储调拨与补货专员',
+    scope: '仅授权青禾旗舰店 · 隔离订单客户与广告数据',
+    focus: '专属「仓配与补货预警台」：分仓现货/预占、SKU 可售覆盖天数柱图、一键发起补货提案与收货入库',
+    badge: '仓配专属视角',
+  },
+  finance: {
+    persona: '沈妍 · 经营财务与结算审计',
+    scope: '授权青禾旗舰店 · 全账目只读防篡改模式',
+    focus: '专属「财务损益与对账台」：两期 P&L 损益科目核验表、毛利与费用结构、订单实收与退款审计',
+    badge: '只读财务审计',
+  },
+  ads: {
+    persona: '陆川 · 效果广告与预算投手',
+    scope: '仅授权青禾旗舰店 · 隔离订单与客户隐私',
+    focus: '专属「投放归因与 ROAS 工作台」：分计划消耗 vs 归因 3D 图、CPA 转化核算、预算调优提案',
+    badge: '投放专属视角',
+  },
+};
+
 function Login({ backTo }: { backTo?: string }) {
   const client=useQueryClient();
   const navigate=useNavigate();
@@ -53,6 +92,7 @@ function Login({ backTo }: { backTo?: string }) {
   const from=typeof rawFrom==='string'&&rawFrom.startsWith('/')&&!rawFrom.startsWith('//')&&rawFrom!=='/login'?rawFrom:undefined;
   const returnPath=backTo ? (from ?? backTo) : undefined;
   const [role,setRole]=useState<Session['role']>('admin');
+  const brief=roleBriefs[role];
   const mutation=useMutation({mutationFn:()=>requestJson<Session>('/api/v1/auth/login',{method:'POST',body:JSON.stringify({role})}),onSuccess:async profile=>{
     await client.cancelQueries();
     client.setQueryData(['session'],profile);
@@ -66,12 +106,20 @@ function Login({ backTo }: { backTo?: string }) {
         <Link to={returnPath}><ArrowLeft size={14} aria-hidden/>返回上一界面</Link>
       </Button>}
     </div>
-    <div className="h-8"/><PageHeading title="选择演示身份" description="使用演示身份体验对应岗位的菜单与操作权限。"/>
+    <div className="h-8"/><PageHeading title="选择演示身份" description="不同岗位拥有独立的成员身份、授权店铺、专属数据大盘与操作权限。"/>
     <form className={panelClass+' grid gap-4 p-5'} onSubmit={event=>{event.preventDefault();mutation.mutate();}}>
       <div className="grid gap-2 text-sm"><span>演示角色</span>
         <Picker label="演示角色" variant="role" value={role} disabled={mutation.isPending}
           onChange={next=>setRole(next as Session['role'])}
           options={Object.entries(roleNames).map(([value,label])=>({value,label}))}/>
+      </div>
+      <div className="rounded-xl border border-border/80 bg-muted/45 p-3.5 text-xs leading-relaxed">
+        <div className="flex items-center justify-between gap-2">
+          <strong className="text-[13px] font-semibold text-foreground">{brief.persona}</strong>
+          <span className="crystal-tag" data-tone="indigo">{brief.badge}</span>
+        </div>
+        <p className="mt-1.5 text-muted-foreground"><span className="font-medium text-foreground">数据边界：</span>{brief.scope}</p>
+        <p className="mt-1 text-muted-foreground"><span className="font-medium text-foreground">专属大盘：</span>{brief.focus}</p>
       </div>
       {mutation.isError&&<p role="alert" className="text-negative text-sm">{mutation.error.message}</p>}
       <Button type="submit" variant="primary" disabled={mutation.isPending}>进入演示工作区</Button>

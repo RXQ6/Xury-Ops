@@ -230,7 +230,7 @@ export function AssistantDrawer({
         />
         <div className="assistant-shell">
           <header className="assistant-head">
-            <XuryBot size={28} />
+            <XuryBot size={28} interactive />
             <h2>经营助手</h2>
             <span className="assistant-scope-pill" title={`${shopName} · 当前店铺 · 可核验`}>
               当前店铺 · 可核验
@@ -274,7 +274,7 @@ export function AssistantDrawer({
               <div className="assistant-welcome">
                 <div className="assistant-welcome-hero">
                   <div className="flex items-center gap-2.5">
-                    <XuryBot size={42} animated />
+                    <XuryBot size={42} animated interactive />
                     <h3>嗨，我是 Xury</h3>
                   </div>
                   <p>基于{shopName}当前数据回答经营问题，所有结论均附可核验的证据编号。</p>

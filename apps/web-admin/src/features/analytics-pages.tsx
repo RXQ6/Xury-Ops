@@ -38,7 +38,7 @@ function useSalesData(shopId: string) {
   const [params, setParams] = useSearchParams();
   const range: 'week' | 'fortnight' = params.get('window') === 'fortnight' ? 'fortnight' : 'week';
   const query = useQuery({
-    queryKey: ['sales', shopId, range, false],
+    queryKey: ['sales', shopId, range, false, 'analytics'],
     queryFn: ({ signal }) => getJson<SalesOverview>(`/api/v1/shops/${shopId}/metrics/sales?window=${range}`, signal),
   });
   const setRange = (value: string) => {

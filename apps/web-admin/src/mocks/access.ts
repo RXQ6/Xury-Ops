@@ -4,13 +4,22 @@ import { shops } from './seed';
 import { assignedShops } from './platform-store';
 
 const sessionKey = 'commerce-demo-session';
+export const rolePersonas: Record<DemoRole, string> = {
+  platform: '顾言',
+  admin: '林晓',
+  operator: '陈晨',
+  inventory: '周悦',
+  finance: '沈妍',
+  ads: '陆川',
+};
 export function session(): Session | null {
   const raw = localStorage.getItem(sessionKey);
   return raw ? JSON.parse(raw) as Session | null : { name:'林晓', role:'admin' };
 }
 export function useDemoRole(role: string): Session {
   if (!Object.hasOwn(roleNames,role)) throw new BusinessError(422,'请选择演示角色。');
-  const profile = { name:'演示用户', role:role as DemoRole };
+  const typed = role as DemoRole;
+  const profile = { name: rolePersonas[typed] ?? '林晓', role: typed };
   localStorage.setItem(sessionKey,JSON.stringify(profile));
   return profile;
 }

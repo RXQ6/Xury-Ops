@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 export function QuickSearch({pages,base}:{pages:Map<string,string>;base:string}) {
   const dialog=useRef<HTMLDialogElement>(null);
   const navigate=useNavigate();
+  const [isOpen,setIsOpen]=useState(false);
   const [query,setQuery]=useState('');
   const [active,setActive]=useState(0);
   const term=query.trim();
@@ -16,9 +17,10 @@ export function QuickSearch({pages,base}:{pages:Map<string,string>;base:string})
     const timer=setTimeout(()=>setKeyword(term),180);
     return ()=>clearTimeout(timer);
   },[term]);
+  const shopId=base.split('/')[2]??'';
   const lookup=useQuery({
-    queryKey:['business',base.split('/')[2],'search',keyword],
-    enabled:term.length>=2 && term===keyword && !!dialog.current?.open,
+    queryKey:['business',shopId,'search',keyword],
+    enabled:isOpen && term.length>=2 && term===keyword,
     queryFn:async ({signal})=>{
       const sources=['products','orders','inventory'].filter(path=>pages.has(path));
       return (await Promise.all(sources.map(async path=>{
@@ -33,6 +35,7 @@ export function QuickSearch({pages,base}:{pages:Map<string,string>;base:string})
   function open() {
     setActive(0);
     setQuery('');
+    setIsOpen(true);
     dialog.current?.showModal();
     dialog.current?.querySelector('input')?.focus();
   }
@@ -54,7 +57,7 @@ export function QuickSearch({pages,base}:{pages:Map<string,string>;base:string})
     <button className="quick-trigger" aria-label="搜索页面" onClick={open}>
       <Search size={15}/><span>搜索页面</span><kbd>Ctrl K</kbd>
     </button>
-    <dialog className="quick-dialog" aria-label="页面导航" ref={dialog} onClose={()=>setQuery('')}
+    <dialog className="quick-dialog" aria-label="页面导航" ref={dialog} onClose={()=>{setIsOpen(false);setQuery('');}}
       onClick={e=>{if(e.target===dialog.current) dialog.current?.close()}}>
       <div className="flex items-center gap-3 border-b border-border p-4">
         <Search size={18}/>

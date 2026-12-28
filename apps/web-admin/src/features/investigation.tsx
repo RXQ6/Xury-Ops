@@ -115,7 +115,7 @@ export function Investigation({ shop }: { shop: Shop }) {
             <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">调查上下文</h2>
             <dl className="grid gap-3 px-4 py-3 text-[13px]">
               <div className="grid grid-cols-[1fr_auto] gap-1"><dt className="flex items-center gap-2 text-muted-foreground"><Store size={14} aria-hidden />店铺</dt><dd>{shop.name}</dd></div>
-              {canRun && <div><dt className="flex items-center gap-2 text-muted-foreground"><CalendarDays size={14} aria-hidden />分析与对比区间</dt><dd className="ml-5 mt-1 text-xs tabular-nums">11/29–12/05 对比 11/22–11/28</dd></div>}
+              {canRun && <div><dt className="flex items-center gap-2 text-muted-foreground"><CalendarDays size={14} aria-hidden />分析与对比区间</dt><dd className="ml-5 mt-1 text-xs tabular-nums">{report ? `${report.metricVersion} · 截至 ${report.asOf.slice(0, 10)}` : '最近 7 天对比前 7 天'}</dd></div>}
             </dl>
           </section>
           <section className="rounded-lg border border-border bg-card">

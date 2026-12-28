@@ -4,7 +4,7 @@ import {
   Moon, PanelLeft, PanelRight, RotateCcw, Settings, ShieldCheck,
   Store, Sun, UserCog, Users,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { getJson, type Shop } from '../api/client';
 import { roleNames, type ListPage, type Session } from '../api/commerce';
@@ -48,6 +48,10 @@ export function ShopSettings({
 }: ShopSettingsProps) {
   const { pathname, search } = useLocation();
   const [launcherReset, setLauncherReset] = useState(false);
+  const resetTimer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
+  }, []);
   const base = '/shops/' + shop.id;
   const isAdmin = effectiveRole === 'admin';
 
@@ -65,7 +69,8 @@ export function ShopSettings({
   function resetLauncher() {
     try { localStorage.removeItem('xury-launcher-pos'); } catch { /* ignore */ }
     setLauncherReset(true);
-    window.setTimeout(() => setLauncherReset(false), 1800);
+    if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
+    resetTimer.current = window.setTimeout(() => setLauncherReset(false), 1800);
   }
 
   const timezone = shop.timezone ?? 'Asia/Shanghai';

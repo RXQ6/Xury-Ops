@@ -1,24 +1,39 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, HashRouter } from 'react-router-dom';
+import { ErrorBoundary } from './app/error-boundary';
+import { readLocalStorage } from './lib/storage';
 
 import './design/theme.css';
 
 const root = createRoot(document.getElementById('root')!);
-const storedTheme = localStorage.getItem('commerce-theme');
+const storedTheme = readLocalStorage('commerce-theme');
 document.documentElement.classList.toggle(
   'dark',
   storedTheme === 'dark' || (!storedTheme && matchMedia('(prefers-color-scheme: dark)').matches),
 );
 
 async function start() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } });
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: (failureCount, error) => {
+          if (import.meta.env.MODE !== 'live' || failureCount >= 1) return false;
+          const status = (error as { status?: number } | null)?.status;
+          return status === undefined || status >= 502;
+        },
+        staleTime: 30_000,
+      },
+    },
+  });
   if (import.meta.env.MODE === 'live') {
     const { Live } = await import('./live/Live');
     root.render(
-      <QueryClientProvider client={client}>
-        <Live />
-      </QueryClientProvider>,
+      <ErrorBoundary scope="live-root">
+        <QueryClientProvider client={client}>
+          <Live />
+        </QueryClientProvider>
+      </ErrorBoundary>,
     );
     return;
   }
@@ -34,11 +49,13 @@ async function start() {
   // Static hosting serves index.html at the project root, including when a deep link is refreshed.
   const Router = base === '/' ? BrowserRouter : HashRouter;
   root.render(
-    <QueryClientProvider client={client}>
-      <Router>
-        <App />
-      </Router>
-    </QueryClientProvider>,
+    <ErrorBoundary scope="root">
+      <QueryClientProvider client={client}>
+        <Router>
+          <App />
+        </Router>
+      </QueryClientProvider>
+    </ErrorBoundary>,
   );
 }
 

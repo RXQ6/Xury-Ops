@@ -190,10 +190,6 @@
 }
 
 /* Exact Image 1 message turn styling */
-.assistant-turn {
-  display: grid;
-  gap: 12px;
-}
 .assistant-user {
   justify-self: end;
   max-width: 88%;

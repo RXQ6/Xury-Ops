@@ -17,7 +17,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    if (response.status === 401 && path !== 'auth/login')
+    if ((response.status === 401 && path !== 'auth/login' && path !== 'auth/session') || data?.code === 'CSRF_INVALID')
       window.dispatchEvent(new Event('xury:expired'));
     const message =
       errors[data?.code] ??
@@ -28,7 +28,11 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
           429: '请求频繁，请稍后再试',
         } as Record<number, string>
       )[response.status];
-    throw new Error(message ?? '操作失败 · ' + (data?.code ?? response.status));
+    const trace = data?.requestId ?? response.headers.get('X-Request-Id');
+    throw new Error(
+      (message ?? '操作失败 · ' + (data?.code ?? response.status)) +
+        (trace ? ' · 请求编号 ' + trace : ''),
+    );
   }
   if (data === null) throw new Error('服务未返回有效数据，请检查 API 代理。');
   return data as T;

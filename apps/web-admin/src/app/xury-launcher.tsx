@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react';
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { XuryBot } from '../design/xury-bot';
+import { spawnXuryQuipAt } from '../design/xury-quips';
 
 const POS_KEY = 'xury-launcher-pos';
 const PAD = 14;
@@ -44,20 +45,67 @@ export function XuryLauncher({ onOpen }: { onOpen: () => void }) {
   const [tilt, setTilt] = useState(0);
   const [justDropped, setJustDropped] = useState(false);
   const [gaze, setGaze] = useState<Point>({ x: 0, y: 0 });
+
   const btnRef = useRef<HTMLButtonElement>(null);
-  const dragState = useRef<{ startX: number; startY: number; origX: number; origY: number; lastX: number; moved: boolean } | null>(null);
+  const posRef = useRef<Point>(pos);
+  posRef.current = pos;
+
+  const dragState = useRef<{
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    lastX: number;
+    lastSpawnX: number;
+    lastSpawnY: number;
+    moved: boolean;
+    longPressed: boolean;
+  } | null>(null);
+
   const suppressClick = useRef(false);
   const dropTimer = useRef<number | null>(null);
   const clickTimer = useRef<number | null>(null);
+  const longPressTimer = useRef<number | null>(null);
+  const quipInterval = useRef<number | null>(null);
+  const lastSpawnAt = useRef(0);
 
-  // Keep launcher safely inside the viewport when the window resizes
+  const spawnQuip = useCallback((anchor?: Point) => {
+    const p = anchor ?? posRef.current;
+    lastSpawnAt.current = performance.now();
+    spawnXuryQuipAt(p.x + LAUNCHER_W / 2, p.y + LAUNCHER_H / 2 - 4);
+  }, []);
+
+  const stopQuipLoop = useCallback(() => {
+    if (longPressTimer.current) {
+      window.clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+    if (quipInterval.current) {
+      window.clearInterval(quipInterval.current);
+      quipInterval.current = null;
+    }
+  }, []);
+
+  const startQuipLoop = useCallback((initialAnchor?: Point) => {
+    if (longPressTimer.current) {
+      window.clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+    spawnQuip(initialAnchor);
+    if (!quipInterval.current) {
+      quipInterval.current = window.setInterval(() => {
+        if (!dragState.current) return;
+        spawnQuip();
+      }, 760);
+    }
+  }, [spawnQuip]);
+
   useEffect(() => {
     const onResize = () => setPos((prev) => clampPos(prev));
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Subtle global cursor gaze tracking so Xury feels alive and watches the pointer
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) return;
@@ -88,8 +136,9 @@ export function XuryLauncher({ onOpen }: { onOpen: () => void }) {
     return () => {
       if (dropTimer.current) window.clearTimeout(dropTimer.current);
       if (clickTimer.current) window.clearTimeout(clickTimer.current);
+      stopQuipLoop();
     };
-  }, []);
+  }, [stopQuipLoop]);
 
   function onPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
     if (event.button !== 0) return;
@@ -100,10 +149,21 @@ export function XuryLauncher({ onOpen }: { onOpen: () => void }) {
       origX: pos.x,
       origY: pos.y,
       lastX: event.clientX,
+      lastSpawnX: event.clientX,
+      lastSpawnY: event.clientY,
       moved: false,
+      longPressed: false,
     };
     setDragging(true);
     setTilt(0);
+
+    stopQuipLoop();
+    longPressTimer.current = window.setTimeout(() => {
+      longPressTimer.current = null;
+      if (!dragState.current) return;
+      dragState.current.longPressed = true;
+      startQuipLoop();
+    }, 280);
   }
 
   function onPointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
@@ -112,15 +172,32 @@ export function XuryLauncher({ onOpen }: { onOpen: () => void }) {
     const dx = event.clientX - state.startX;
     const dy = event.clientY - state.startY;
     if (!state.moved && Math.hypot(dx, dy) < 6) return;
+
+    const firstMove = !state.moved;
     state.moved = true;
     const vx = event.clientX - state.lastX;
     state.lastX = event.clientX;
     setTilt(Math.max(-14, Math.min(14, vx * 1.4)));
-    setPos(clampPos({ x: state.origX + dx, y: state.origY + dy }));
+    const nextPos = clampPos({ x: state.origX + dx, y: state.origY + dy });
+    setPos(nextPos);
+
+    if (firstMove && !state.longPressed) {
+      state.lastSpawnX = event.clientX;
+      state.lastSpawnY = event.clientY;
+      startQuipLoop(nextPos);
+    } else if (
+      Math.hypot(event.clientX - state.lastSpawnX, event.clientY - state.lastSpawnY) > 140 &&
+      performance.now() - lastSpawnAt.current > 360
+    ) {
+      state.lastSpawnX = event.clientX;
+      state.lastSpawnY = event.clientY;
+      spawnQuip(nextPos);
+    }
   }
 
   function onPointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
     const state = dragState.current;
+    stopQuipLoop();
     if (!state) return;
     dragState.current = null;
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
@@ -128,21 +205,23 @@ export function XuryLauncher({ onOpen }: { onOpen: () => void }) {
     }
     setDragging(false);
     setTilt(0);
-    if (!state.moved) return;
+    if (!state.moved && !state.longPressed) return;
     suppressClick.current = true;
-    const finalPos = clampPos({
-      x: state.origX + (event.clientX - state.startX),
-      y: state.origY + (event.clientY - state.startY),
-    });
-    setPos(finalPos);
-    try {
-      localStorage.setItem(POS_KEY, JSON.stringify(finalPos));
-    } catch {
-      /* ignore */
+    if (state.moved) {
+      const finalPos = clampPos({
+        x: state.origX + (event.clientX - state.startX),
+        y: state.origY + (event.clientY - state.startY),
+      });
+      setPos(finalPos);
+      try {
+        localStorage.setItem(POS_KEY, JSON.stringify(finalPos));
+      } catch {
+        /* ignore */
+      }
+      setJustDropped(true);
+      if (dropTimer.current) window.clearTimeout(dropTimer.current);
+      dropTimer.current = window.setTimeout(() => setJustDropped(false), 420);
     }
-    setJustDropped(true);
-    if (dropTimer.current) window.clearTimeout(dropTimer.current);
-    dropTimer.current = window.setTimeout(() => setJustDropped(false), 420);
   }
 
   function resetPosition() {
@@ -169,7 +248,7 @@ export function XuryLauncher({ onOpen }: { onOpen: () => void }) {
       className="xury-launcher"
       data-dragging={dragging}
       aria-label="唤醒 Xury 经营助手（可拖动调整位置）"
-      title="点击打开 Xury · 可任意拖动 · 双击回到右下角"
+      title="点击打开 Xury · 长按或拖动触发互动 · 双击回到右下角"
       style={{
         left: `${pos.x}px`,
         top: `${pos.y}px`,
@@ -179,6 +258,7 @@ export function XuryLauncher({ onOpen }: { onOpen: () => void }) {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={() => {
+        stopQuipLoop();
         dragState.current = null;
         setDragging(false);
         setTilt(0);
@@ -188,7 +268,6 @@ export function XuryLauncher({ onOpen }: { onOpen: () => void }) {
           suppressClick.current = false;
           return;
         }
-        // Keyboard activation (detail === 0) opens immediately; mouse clicks wait briefly so double-click can reset position.
         if (event.detail === 0) {
           onOpen();
           return;

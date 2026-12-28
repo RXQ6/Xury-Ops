@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Brand } from '../design/brand';
 import { Button } from '../design/ui/button';
 import { roleNames, type DemoRole } from '../api/commerce';
 import { api, authenticate, session, id, yuan, type Session, type Row, type Page } from './api';
+import { readSessionStorage, writeSessionStorage } from '../lib/storage';
 import { Editor, ErrorText, input } from './Editor';
 import {
   actions,
@@ -95,7 +96,7 @@ function Directory({ token }: { token: Session }) {
     },
   });
   const storage = 'xury.shop.' + token.user;
-  const [selected, set] = useState(() => sessionStorage.getItem(storage));
+  const [selected, set] = useState(() => readSessionStorage(storage));
   if (data.isPending) return <p className="p-8">读取店铺中…</p>;
   if (data.isError) return <ErrorText error={data.error} />;
   const shop = data.data.find((r) => r.id === selected) ?? data.data[0];
@@ -110,7 +111,7 @@ function Directory({ token }: { token: Session }) {
           value={shop.id}
           onChange={(e) => {
             set(e.target.value);
-            sessionStorage.setItem(storage, e.target.value);
+            writeSessionStorage(storage, e.target.value);
           }}
         >
           {data.data.map((r) => (
@@ -401,7 +402,15 @@ function Facts({ record }: { record: Row }) {
     </dl>
   );
 }
+const Trend = lazy(() => import('../features/sales-trend'));
+
 function Overview({ data }: { data: Row }) {
+  const [selected, select] = useState<'revenue' | 'gmv' | 'profit'>('revenue');
+  const metric = selected === 'profit' && data.integrity !== 'COMPLETE' ? 'revenue' : selected;
+  const half = Math.floor(data.daily.length / 2);
+  function focusDay(date: string) {
+    document.getElementById('sales-' + date)?.focus();
+  }
   return (
     <>
       <p className="mb-4 text-sm text-muted-foreground">
@@ -421,6 +430,40 @@ function Overview({ data }: { data: Row }) {
           </section>
         ))}
       </div>
+      <section aria-label="销售趋势" className={panel + ' mb-5'}>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="mr-auto font-semibold">销售趋势</h2>
+          {(['revenue', 'gmv', 'profit'] as const).map((key) => (
+            <Button
+              key={key}
+              aria-pressed={metric === key}
+              variant={metric === key ? 'primary' : 'ghost'}
+              disabled={key === 'profit' && data.integrity !== 'COMPLETE'}
+              onClick={() => select(key)}
+            >
+              {labels[key]}
+            </Button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">实线为本期，虚线为上期 · 点击数据点查看明细</p>
+        <div className="relative h-64">
+          <Suspense fallback={<p>加载趋势图…</p>}>
+            <Trend
+              current={data.daily.slice(half)}
+              previous={data.daily.slice(0, half)}
+              metric={{
+                id: metric,
+                label: labels[metric],
+                unit: 'CNY',
+                current: data.current[metric],
+                previous: data.previous[metric],
+              }}
+              dark={document.documentElement.classList.contains('dark')}
+              onDay={focusDay}
+            />
+          </Suspense>
+        </div>
+      </section>
       <div className={panel + ' overflow-auto'}>
         <table className="w-full whitespace-nowrap text-right text-sm tabular-nums">
           <thead>
@@ -434,7 +477,12 @@ function Overview({ data }: { data: Row }) {
           </thead>
           <tbody>
             {[...data.daily].reverse().map((r) => (
-              <tr className="border-t border-border" key={r.date}>
+              <tr
+                id={'sales-' + r.date}
+                tabIndex={-1}
+                className="border-t border-border focus:bg-muted"
+                key={r.date}
+              >
                 <td className="p-2">{r.date}</td>
                 {['gmv', 'revenue', 'cost', 'expense', 'spend', 'profit'].map((k) => (
                   <td key={k} className="p-2">

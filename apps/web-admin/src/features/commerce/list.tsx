@@ -220,7 +220,7 @@ export function BusinessList({ shopId, profile, resource, fixed, embedded = fals
   const heading = title ?? config.title;
   const selectable=resource==='products'&&!embedded;
   const [selection,setSelection]=useState<string[]>([]);
-  useEffect(()=>setSelection([]),[page]);
+  useEffect(()=>setSelection([]),[page,q,status,warehouse]);
   const rows=query.data?.items??[];
   const selected=selection.filter(id=>rows.some(row=>row.id===id));
   const exporting=selected.length?rows.filter(row=>selected.includes(row.id)):rows;

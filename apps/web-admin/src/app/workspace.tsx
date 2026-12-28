@@ -9,6 +9,7 @@ import { canRead, roleNames, type Resource, type Session } from '../api/commerce
 import { Button } from '../design/ui/button';
 import { Brand } from '../design/brand';
 import { XuryBot } from '../design/xury-bot';
+import { XuryQuipsHost } from '../design/xury-quips';
 import { PageHeading, PageState, panelClass } from '../design/module-ui';
 import { modules } from '../features/business-config';
 import type { Scope } from '../features/business-pages';
@@ -19,6 +20,8 @@ import { Notices } from './notices';
 import { QuickSearch } from './quick-search';
 import { navigation } from './navigation';
 import { Missing } from './missing';
+import { ErrorBoundary } from './error-boundary';
+import { readLocalStorage, writeLocalStorage } from '../lib/storage';
 
 const AgentHome = lazy(() => import('../features/agent-pages').then((m) => ({ default: m.AgentHome })));
 const ReportPage = lazy(() => import('../features/agent/reports').then((m) => ({ default: m.ReportPage })));
@@ -65,15 +68,15 @@ export function Workspace({
   const { pathname, search } = useLocation();
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
   const [mobileNavigation, setMobileNavigation] = useState(false);
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('xury-rail') === 'compact');
+  const [collapsed, setCollapsed] = useState(() => readLocalStorage('xury-rail') === 'compact');
   const [assistantOpen, setAssistantOpen] = useState(() => {
-    const saved = localStorage.getItem(assistantStorageKey);
+    const saved = readLocalStorage(assistantStorageKey);
     if (saved === 'open') return true;
     if (saved === 'closed') return false;
     return typeof window !== 'undefined' && window.innerWidth >= 1360;
   });
   const [assistantWidth, setAssistantWidth] = useState(() => {
-    const saved = Number(localStorage.getItem(assistantWidthKey));
+    const saved = Number(readLocalStorage(assistantWidthKey));
     return Number.isFinite(saved) && saved >= 280 && saved <= 520 ? saved : DEFAULT_ASSISTANT_WIDTH;
   });
   const [assistantResizing, setAssistantResizing] = useState(false);
@@ -88,13 +91,13 @@ export function Workspace({
 
   const handleAssistantWidth = useCallback((next: number) => {
     setAssistantWidth(next);
-    localStorage.setItem(assistantWidthKey, String(next));
+    writeLocalStorage(assistantWidthKey, String(next));
   }, []);
 
   const toggleAssistant = useCallback((next?: boolean) => {
     setAssistantOpen((prev) => {
       const value = typeof next === 'boolean' ? next : !prev;
-      localStorage.setItem(assistantStorageKey, value ? 'open' : 'closed');
+      writeLocalStorage(assistantStorageKey, value ? 'open' : 'closed');
       return value;
     });
   }, []);
@@ -126,7 +129,7 @@ export function Workspace({
 
   // Reuse cached weekly sales query solely to render subtle live counts in the left nav
   const navOps = useQuery({
-    queryKey: ['sales', shop?.id, 'week', false],
+    queryKey: ['sales', shop?.id, 'week', false, effectiveRole],
     enabled: !!shop && ['admin', 'operator', 'finance'].includes(effectiveRole),
     queryFn: ({ signal }) => getJson<SalesOverview>('/api/v1/shops/' + shop!.id + '/metrics/sales?window=week', signal),
   });
@@ -136,6 +139,12 @@ export function Workspace({
   const section = pathname.slice(base.length + 1);
   const isAgentConversation = section === 'agent' || section.startsWith('agent/sessions/');
   const showAssistantDrawer = assistantOpen && !isAgentConversation;
+  const overviewLabel: Record<string, string> = {
+    operator: '运营工作台',
+    inventory: '仓配库存工作台',
+    finance: '财务损益与对账台',
+    ads: '广告投放工作台',
+  };
   const pageLabel =
     Object.values(modules)
       .filter((module) => section === module.path || section.startsWith(module.path + '/'))
@@ -154,7 +163,7 @@ export function Workspace({
                 ? '治理'
                 : section.startsWith('settings/shop')
                   ? '店铺设置'
-                  : '经营概览');
+                  : (overviewLabel[effectiveRole] ?? '经营概览'));
   const scope: Scope = { shopId: shop.id, profile: scopedProfile };
   const activeSection = (to: string) => {
     if (to === 'governance/notices') return section.startsWith(to);
@@ -184,7 +193,7 @@ export function Workspace({
   function toggleTheme() {
     const next = !dark;
     document.documentElement.classList.toggle('dark', next);
-    localStorage.setItem('commerce-theme', next ? 'dark' : 'light');
+    writeLocalStorage('commerce-theme', next ? 'dark' : 'light');
     setDark(next);
   }
 
@@ -301,7 +310,7 @@ export function Workspace({
               className="hidden size-8 min-h-0 p-0 md:inline-flex"
               aria-label={collapsed ? '展开导航' : '收起导航'}
               onClick={() => {
-                localStorage.setItem('xury-rail', collapsed ? 'full' : 'compact');
+                writeLocalStorage('xury-rail', collapsed ? 'full' : 'compact');
                 setCollapsed(!collapsed);
               }}
             >
@@ -363,12 +372,22 @@ export function Workspace({
               ))}
             </nav>
           )}
+          <ErrorBoundary scope="route" resetKey={pathname}>
           <Suspense fallback={<PageState kind="loading" message="正在加载页面…" />}>
             <Routes>
               <Route index element={<Navigate to="overview" replace />} />
               <Route
                 path="overview"
-                element={<Overview key={shop.id} shop={shop} dark={dark} onInvestigate={handleInvestigate} />}
+                element={
+                  <Overview
+                    key={shop.id + effectiveRole}
+                    shop={shop}
+                    dark={dark}
+                    profile={scopedProfile}
+                    role={effectiveRole}
+                    onInvestigate={handleInvestigate}
+                  />
+                }
               />
               <Route path="investigation" element={<Investigation key={shop.id} shop={shop} />} />
               <Route
@@ -438,7 +457,7 @@ export function Workspace({
                     onToggleTheme={toggleTheme}
                     collapsed={collapsed}
                     onSetCollapsed={(next) => {
-                      localStorage.setItem('xury-rail', next ? 'compact' : 'full');
+                      writeLocalStorage('xury-rail', next ? 'compact' : 'full');
                       setCollapsed(next);
                     }}
                     assistantOpen={assistantOpen}
@@ -450,12 +469,14 @@ export function Workspace({
               <Route path="*" element={<Missing entry={base + '/overview'} title="找不到该页面" />} />
             </Routes>
           </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
 
       {!assistantOpen && !isAgentConversation && (
         <XuryLauncher onOpen={() => toggleAssistant(true)} />
       )}
+      <XuryQuipsHost />
 
       {showAssistantDrawer && (
         <AssistantDrawer

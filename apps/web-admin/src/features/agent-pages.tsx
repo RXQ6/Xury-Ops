@@ -272,7 +272,7 @@ function ConversationWorkspace({ shopId, shopName, profile, sessionId }: Scope &
           </div>}
           {!sessionLoading && !sessionError && !turns.length && <div className="agent-start">
             <div className="agent-hero-orb" aria-hidden>
-              <XuryBot size={54} animated />
+              <XuryBot size={54} animated interactive />
             </div>
             <h2>今天想了解店铺的什么？</h2>
             <p>询问利润变化、库存风险或广告表现，查看结论和经营数据。</p>
@@ -337,7 +337,7 @@ function UserMessage({ text }: { text: string }) {
 
 function AssistantMessage({ children }: { children: ReactNode }) {
   return <div className="agent-answer">
-    <div className="agent-answer-label"><XuryBot size={22} />经营助手</div>
+    <div className="agent-answer-label"><XuryBot size={22} interactive />经营助手</div>
     <div className="agent-answer-body">{children}</div>
   </div>;
 }

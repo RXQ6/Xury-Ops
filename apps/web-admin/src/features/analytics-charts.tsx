@@ -1,95 +1,13 @@
-import { useEffect, useRef } from 'react';
-import { init, use } from 'echarts/core';
+import { useEffect } from 'react';
+import { use } from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
 import { GridComponent, MarkLineComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import type { SalesDay } from '../api/client';
+import { esc } from '../lib/html';
+import { formatYuanInt as yuan, glassTooltip, hGrad, readTheme, useChart, vGrad } from './chart-utils';
 
 use([BarChart, LineChart, GridComponent, MarkLineComponent, TooltipComponent, CanvasRenderer]);
-
-function esc(value: string) {
-  return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
-}
-
-function useChart() {
-  const ref = useRef<HTMLDivElement>(null);
-  const inst = useRef<ReturnType<typeof init> | null>(null);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    const chart = init(node);
-    inst.current = chart;
-    const ro = new ResizeObserver(() => chart.resize());
-    ro.observe(node);
-    return () => {
-      ro.disconnect();
-      chart.dispose();
-      inst.current = null;
-    };
-  }, []);
-  return { ref, inst };
-}
-
-function glassTooltip(dark: boolean, reduceMotion: boolean) {
-  return {
-    confine: true,
-    transitionDuration: reduceMotion ? 0 : 0.16,
-    backgroundColor: dark ? 'rgba(20, 20, 25, 0.90)' : 'rgba(255, 255, 255, 0.93)',
-    borderColor: dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.09)',
-    borderWidth: 1,
-    padding: [10, 13],
-    extraCssText:
-      'border-radius:12px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:' +
-      (dark
-        ? '0 16px 36px -6px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.08)'
-        : '0 14px 32px -8px rgba(15,23,42,0.18), 0 2px 6px rgba(15,23,42,0.06)'),
-  };
-}
-
-function vGrad(top: string, bottom: string) {
-  return {
-    type: 'linear' as const,
-    x: 0,
-    y: 0,
-    x2: 0,
-    y2: 1,
-    colorStops: [
-      { offset: 0, color: top },
-      { offset: 1, color: bottom },
-    ],
-  };
-}
-
-function hGrad(left: string, right: string) {
-  return {
-    type: 'linear' as const,
-    x: 0,
-    y: 0,
-    x2: 1,
-    y2: 0,
-    colorStops: [
-      { offset: 0, color: left },
-      { offset: 1, color: right },
-    ],
-  };
-}
-
-function readTheme(node: HTMLElement) {
-  const s = getComputedStyle(node);
-  const c = (t: string) => s.getPropertyValue(t).trim();
-  return {
-    fg: c('--foreground'),
-    muted: c('--muted-foreground'),
-    border: c('--border'),
-    card: c('--card'),
-    pos: c('--positive'),
-    neg: c('--negative'),
-    emphasis: c('--emphasis'),
-    reduce: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  };
-}
-
-const yuan = (n: number) => '¥' + Math.round(n).toLocaleString('zh-CN');
 
 /** Sales Tab: 3D dual gradient bars (GMV vs Net Revenue) + Gross Margin % glowing wave. */
 export function SalesComboChart({ days, dark }: { days: SalesDay[]; dark: boolean }) {
@@ -781,7 +699,7 @@ export function AdsCampaignChart({
               silent: true,
               symbol: 'none',
               lineStyle: { type: 'dashed', color: '#f59e0b', width: 1.2 },
-              label: { show: true, position: 'insideEndTop', formatter: '目标 2.0x', color: '#d97706', fontSize: 10.5 },
+              label: { show: true, position: 'insideEndTop', formatter: '目标 2.0x', color: dark ? '#fbbf24' : '#b45309', fontSize: 10.5 },
               data: [{ yAxis: 2 }],
             },
           },

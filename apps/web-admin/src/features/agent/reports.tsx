@@ -6,7 +6,7 @@ import {
   Database, Download, FileText, Flag, Lightbulb, ListChecks, Play,
   Search, ShieldAlert, ShieldCheck, Sparkles, Square, Wrench, XCircle,
 } from 'lucide-react';
-import {useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {Link, useLocation, useNavigate, useParams} from 'react-router-dom';
 import {getJson, requestJson} from '../../api/client';
 import {type Report, type Run} from '../../api/investigations';
@@ -138,6 +138,8 @@ function RunDetails({shopId,id,governance}:Scope & {id:string;governance?:boolea
   const navigate=useNavigate();
   const client=useQueryClient();
   const [copied,setCopied]=useState(false);
+  const copyTimer=useRef<number|null>(null);
+  useEffect(()=>()=>{if(copyTimer.current!==null) window.clearTimeout(copyTimer.current);},[]);
   const query=useQuery({queryKey:['runs',shopId,id],queryFn:({signal})=>getJson<Run>(api+'/runs/'+id+'?shopId='+shopId,signal),
     refetchInterval:query=>query.state.data?.status==='运行中'?1600:false});
   const run=query.data;
@@ -157,7 +159,8 @@ function RunDetails({shopId,id,governance}:Scope & {id:string;governance?:boolea
     try {
       await navigator.clipboard.writeText(id);
       setCopied(true);
-      window.setTimeout(()=>setCopied(false),1600);
+      if(copyTimer.current!==null) window.clearTimeout(copyTimer.current);
+      copyTimer.current=window.setTimeout(()=>setCopied(false),1600);
     } catch { /* ignore clipboard errors in restricted contexts */ }
   }
 
@@ -196,7 +199,7 @@ function RunDetails({shopId,id,governance}:Scope & {id:string;governance?:boolea
             </ol>
           </div>}
           {message&&<div className="trace-summary" aria-live="polite">
-            <XuryBot size={26} mood="happy"/>
+            <XuryBot size={26} mood="happy" interactive/>
             <div className="min-w-0">
               <div className="trace-summary-label"><Sparkles size={12} aria-hidden/>结论摘要</div>
               <p>{message}</p>
@@ -302,7 +305,7 @@ export function ReportPage({shopId}:Scope) {
         <article className="grid gap-3 min-w-0">
           <div className="crystal-panel p-5">
             <div className="trace-summary">
-              <XuryBot size={28} mood="happy"/>
+              <XuryBot size={28} mood="happy" interactive/>
               <div className="min-w-0">
                 <div className="trace-summary-label"><Sparkles size={12} aria-hidden/>核心结论</div>
                 <h2 className="text-lg font-semibold tracking-tight text-foreground">{report.headline}</h2>

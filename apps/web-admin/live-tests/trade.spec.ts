@@ -60,6 +60,11 @@ test('真实店铺交易、补货审批和售后', async ({ page }) => {
   await page.reload();
   await expect(ui.field('当前店铺').locator('option:checked')).toHaveText(name);
   await ui.button('经营概览').click();
+  await expect(page.getByRole('region', { name: '销售趋势' }).locator('canvas')).toBeVisible();
+  await ui.field('统计区间').selectOption('fortnight');
+  await expect(page.locator('tr[id^="sales-"]')).toHaveCount(28);
+  await ui.field('统计区间').selectOption('week');
+  await expect(page.locator('tr[id^="sales-"]')).toHaveCount(14);
   await expect(page.getByText('¥12.40', { exact: true })).toBeVisible();
   await ui.button('库存管理').click();
   await expect(page.getByRole('cell', { name: '16', exact: true })).toHaveCount(2);
@@ -89,6 +94,11 @@ test('真实店铺交易、补货审批和售后', async ({ page }) => {
   await ui.button('验收').click();
   await ui.save({});
   await ui.button('经营概览').click();
+  await expect(page.getByRole('region', { name: '销售趋势' }).locator('canvas')).toBeVisible();
+  await ui.field('统计区间').selectOption('fortnight');
+  await expect(page.locator('tr[id^="sales-"]')).toHaveCount(28);
+  await ui.field('统计区间').selectOption('week');
+  await expect(page.locator('tr[id^="sales-"]')).toHaveCount(14);
   await expect(page.getByText('¥9.30', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });

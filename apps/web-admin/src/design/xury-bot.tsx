@@ -1,4 +1,5 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import { spawnXuryQuipAt } from './xury-quips';
 import './xury-bot.css';
 
 /**
@@ -12,6 +13,7 @@ export function XuryBot({
   mood = 'idle',
   gaze,
   justDropped = false,
+  interactive = false,
   className = '',
 }: {
   size?: number;
@@ -19,12 +21,39 @@ export function XuryBot({
   mood?: 'idle' | 'happy' | 'drag';
   gaze?: { x: number; y: number };
   justDropped?: boolean;
+  interactive?: boolean;
   className?: string;
 }) {
   const uid = useId();
+  const [poked, setPoked] = useState(false);
+  const pokeTimer = useRef<number | null>(null);
+  const pokeFrame = useRef<number | null>(null);
   const gx = Math.max(-2.4, Math.min(2.4, gaze?.x ?? 0));
   const gy = Math.max(-1.8, Math.min(1.8, gaze?.y ?? 0));
-  const eyesOpen = mood === 'happy' || mood === 'drag';
+  const effectiveMood = poked && mood === 'idle' ? 'happy' : mood;
+  const eyesOpen = effectiveMood === 'happy' || effectiveMood === 'drag';
+
+  useEffect(() => {
+    return () => {
+      if (pokeFrame.current !== null) cancelAnimationFrame(pokeFrame.current);
+      if (pokeTimer.current !== null) window.clearTimeout(pokeTimer.current);
+    };
+  }, []);
+
+  function handleClick(event: MouseEvent<SVGSVGElement>) {
+    if (!interactive) return;
+    event.stopPropagation();
+    const rect = event.currentTarget.getBoundingClientRect();
+    spawnXuryQuipAt(rect.left + rect.width / 2, rect.top + rect.height / 2, size < 34 ? 0.85 : 1);
+    setPoked(false);
+    if (pokeFrame.current !== null) cancelAnimationFrame(pokeFrame.current);
+    pokeFrame.current = requestAnimationFrame(() => {
+      pokeFrame.current = null;
+      setPoked(true);
+      if (pokeTimer.current !== null) window.clearTimeout(pokeTimer.current);
+      pokeTimer.current = window.setTimeout(() => setPoked(false), 460);
+    });
+  }
 
   return (
     <svg
@@ -33,11 +62,13 @@ export function XuryBot({
       viewBox="0 0 64 64"
       fill="none"
       aria-hidden="true"
+      onClick={interactive ? handleClick : undefined}
       className={[
         'xury-bot',
         animated ? 'animated' : '',
-        mood !== 'idle' ? `mood-${mood}` : '',
-        justDropped ? 'just-dropped' : '',
+        interactive ? 'interactive' : '',
+        effectiveMood !== 'idle' ? `mood-${effectiveMood}` : '',
+        justDropped || poked ? 'just-dropped' : '',
         className,
       ]
         .filter(Boolean)
@@ -60,6 +91,8 @@ export function XuryBot({
           <stop offset="100%" stopColor="#090A0D" />
         </linearGradient>
       </defs>
+
+      {interactive && <rect width="64" height="64" fill="transparent" />}
 
       {/* Rounded sculpted triangle body */}
       <path
